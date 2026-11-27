@@ -13,7 +13,6 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.SoundCategory;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
@@ -427,7 +426,6 @@ public final class ActionSerializer implements TypeSerializer<Action> {
     return null;
   }
 
-  @SuppressWarnings("unchecked")
   private static List<Action> readActionList(final ConfigurationNode node)
       throws SerializationException {
     ConfigurationNode n = node.node("actions");
@@ -449,7 +447,6 @@ public final class ActionSerializer implements TypeSerializer<Action> {
     return out;
   }
 
-  @SuppressWarnings("unchecked")
   private static Action readSingleAction(final ConfigurationNode node,
       final String... keys) throws SerializationException {
     for (final String k : keys) {
@@ -462,7 +459,6 @@ public final class ActionSerializer implements TypeSerializer<Action> {
     return null;
   }
 
-  @SuppressWarnings("unchecked")
   private static List<WeightedRandomAction.Entry> readWeightedActions(final ConfigurationNode node)
       throws SerializationException {
     ConfigurationNode n = node.node("actions");

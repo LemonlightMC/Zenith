@@ -17,7 +17,6 @@ import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Statistic;
 import org.bukkit.World;
-import org.bukkit.command.CommandSender;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.EquipmentSlot;
@@ -355,7 +354,6 @@ public final class ConditionSerializer implements TypeSerializer<Condition> {
    * @throws SerializationException if serialization fails or is unsupported for
    *                                the condition type
    */
-  @SuppressWarnings("unchecked")
   @Override
   public void serialize(final Type type, final Condition obj, final ConfigurationNode node)
       throws SerializationException {

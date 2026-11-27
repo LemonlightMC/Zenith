@@ -2,8 +2,6 @@ package com.lemonlightmc.zenith.actions.bukkit;
 
 import com.lemonlightmc.zenith.actions.common.ActionContext;
 import com.lemonlightmc.zenith.actions.common.Condition;
-import com.lemonlightmc.zenith.actions.common.Condition.AlwaysCondition;
-import com.lemonlightmc.zenith.actions.common.Condition.NeverCondition;
 import com.lemonlightmc.zenith.actions.common.ConditionListType;
 
 import java.util.Collection;

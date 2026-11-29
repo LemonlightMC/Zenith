@@ -19,7 +19,7 @@ public class BukkitCommandContext<S extends CommandSender> extends CommandContex
     private Entity entity;
     private Location location;
 
-    public BukkitCommandContext(RootCommand<?, S> cmd, String label, S sender) {
+    public BukkitCommandContext(final RootCommand<?, S> cmd, final String label, final S sender) {
         super(cmd, label, sender);
         if (sender instanceof final Player player2) {
             this.player = player2;
@@ -30,7 +30,7 @@ public class BukkitCommandContext<S extends CommandSender> extends CommandContex
         this.entity = WorldUtils.getEntity(sender);
     }
 
-    public BukkitCommandContext(RootCommand<?, S> cmd, String label, S sender, Player player) {
+    public BukkitCommandContext(final RootCommand<?, S> cmd, final String label, final S sender, final Player player) {
         super(cmd, label, sender);
         if (player != null) {
             this.player = player;
@@ -41,14 +41,18 @@ public class BukkitCommandContext<S extends CommandSender> extends CommandContex
         }
     }
 
+    public static <S extends CommandSender> BukkitCommandContext<S> create(final RootCommand<?, S> cmd, final String label, final S sender) {
+        return new BukkitCommandContext<S>(cmd, label, sender);
+    }
+
     @Override
-    public boolean hasPermission(String perm) {
+    public boolean hasPermission(final String perm) {
         return perm != null && sender.hasPermission(perm);
     }
 
     @SuppressWarnings("unchecked")
     @Override
-    public <T extends S> CommandContext<T> copyFor(T newSender) {
+    public <T extends S> CommandContext<T> copyFor(final T newSender) {
         return new BukkitCommandContext<T>((RootCommand<?, T>) cmd, label, newSender);
 
     }
@@ -59,7 +63,7 @@ public class BukkitCommandContext<S extends CommandSender> extends CommandContex
     }
 
     @Override
-    public void sendMessage(String message) {
+    public void sendMessage(final String message) {
         ChatAPI.send(sender, formatMessage(message));
     }
 
@@ -78,6 +82,7 @@ public class BukkitCommandContext<S extends CommandSender> extends CommandContex
     public boolean isPlayer() {
         return player != null;
     }
+
     public Location location() {
         return location;
     }

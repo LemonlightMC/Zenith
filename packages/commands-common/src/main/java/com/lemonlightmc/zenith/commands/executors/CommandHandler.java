@@ -23,13 +23,14 @@ import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandArguments;
 import com.lemonlightmc.zenith.commands.argumentsbase.ParsedArgument;
 import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
+import com.lemonlightmc.zenith.commands.context.CommandContextFactory;
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 import com.lemonlightmc.zenith.commands.exceptions.CommandSyntaxException;
 import com.lemonlightmc.zenith.commands.executors.Executors.ExecutorType;
 import com.lemonlightmc.zenith.commands.suggestions.SuggestionInfo;
 import com.lemonlightmc.zenith.commands.suggestions.Suggestions;
 
-public class CommandHandler<S extends CommandSender> {
+public class CommandHandler<S> {
   public static final int DEFAULT_MAX_TABCOMPLETIONS = 128;
 
   private static volatile Object vault;
@@ -39,10 +40,6 @@ public class CommandHandler<S extends CommandSender> {
 
   public CommandHandler(final CommandContextFactory<S> sourceFactory) {
     this.sourceFactory = sourceFactory;
-  }
-
-  public interface CommandContextFactory<S extends CommandSender> {
-    public CommandContext<S> create(final RootCommand<?, S> cmd, String label, final S sender);
   }
 
   private static Object getVault() {

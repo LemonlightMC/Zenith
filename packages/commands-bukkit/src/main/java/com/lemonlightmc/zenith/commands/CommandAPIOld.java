@@ -34,7 +34,7 @@ import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
  * provides helpers for synchronous and
  * asynchronous command execution.
  */
-public class CommandAPI {
+public class CommandAPIOld {
   private static final Field COMMAND_MAP_FIELD;
   private static final Field KNOWN_COMMANDS_FIELD;
   private volatile static CommandMap commandMap;

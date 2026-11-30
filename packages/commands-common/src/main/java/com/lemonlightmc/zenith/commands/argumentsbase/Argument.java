@@ -12,9 +12,9 @@ import com.lemonlightmc.zenith.additive.StringUtils;
 import com.lemonlightmc.zenith.commands.exceptions.CommandSyntaxException;
 import com.lemonlightmc.zenith.commands.executors.CommandContext;
 import com.lemonlightmc.zenith.commands.suggestions.Suggestions;
-import com.lemonlightmc.zenith.actions.Conditions;
-import com.lemonlightmc.zenith.actions.Condition;
-import com.lemonlightmc.zenith.actions.Condition.ConditionSet;
+import com.lemonlightmc.zenith.actions.bukkit.Conditions;
+import com.lemonlightmc.zenith.actions.common.Condition;
+import com.lemonlightmc.zenith.actions.common.Condition.ConditionSet;
 
 public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S>, S> {
   protected String name;

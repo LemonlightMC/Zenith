@@ -2,18 +2,20 @@ package com.lemonlightmc.zenith.commands.executors;
 
 import com.lemonlightmc.zenith.ZenithConfig;
 import com.lemonlightmc.zenith.ZenithProvider;
-import com.lemonlightmc.zenith.actions.ActionContext;
-import com.lemonlightmc.zenith.actions.Condition;
-import com.lemonlightmc.zenith.actions.Condition.ConditionSet;
-import com.lemonlightmc.zenith.actions.Conditions;
+import com.lemonlightmc.zenith.actions.common.ActionContext;
+import com.lemonlightmc.zenith.actions.common.Condition;
+import com.lemonlightmc.zenith.actions.common.Condition.ConditionSet;
+import com.lemonlightmc.zenith.actions.bukkit.Conditions;
 import com.lemonlightmc.zenith.additive.StringUtils;
 import com.lemonlightmc.zenith.additive.time.PolyTimeUnit;
-import com.lemonlightmc.zenith.commands.SimpleSubCommand;
+import com.lemonlightmc.zenith.commands.CommandAPI;
+import com.lemonlightmc.zenith.commands.SubCommand;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandArguments;
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 import com.lemonlightmc.zenith.commands.exceptions.DuplicateArgumentException;
 import com.lemonlightmc.zenith.commands.exceptions.GreedyArgumentException;
+import com.lemonlightmc.zenith.commands.exceptions.MissingCommandExecutorException;
 import com.lemonlightmc.zenith.commands.exceptions.OptionalArgumentException;
 import com.lemonlightmc.zenith.commands.executors.Executors.ExecutorType;
 import com.lemonlightmc.zenith.commands.executors.Executors.NormalExecutor;
@@ -40,42 +42,45 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
 
   protected List<String> aliases = new ArrayList<>();
   protected List<Argument<?, ?, S>> arguments = new ArrayList<>();
+  protected boolean hasOptional = false;
+
   // per alias mapping - keep initalialized to null when empty
-  protected Map<String, SimpleSubCommand<S>> subcommands = null;
+  protected Map<String, SubCommand<S>> subcommands = null;
   // keep initalialized to null when empty
   protected ConditionSet requirements = null;
 
   protected String shortDescription;
   protected String fullDescription;
-  private boolean hasOptional = false;
+  protected String[] usageDescription;
+  protected String helpMessage;
 
   // -1 means use config default; 0 disables.
-  protected double cost = -1.0D;
   protected Duration cooldown = null; // null means config default
   protected Duration delay = null; // null means config default
   protected CooldownStore<UUID> cooldownStore = null;
 
-  public AbstractCommand() {
-    if (ZenithProvider.config().commands == null) {
-      return;
+  public AbstractCommand(final CommandAPI<?, S, T, ?> commandAPI) {
+    if (commandAPI == null) {
+      throw new IllegalArgumentException("CommandAPI cannot be null");
     }
-    this.cost = ZenithProvider.config().commands.defaultCost;
-    this.cooldown = ZenithProvider.config().commands.defaultCooldown;
-    this.delay = ZenithProvider.config().commands.defaultDelay;
+    this.cooldown = commandAPI.config().defaultCooldown();
+    this.delay = commandAPI.config().defaultDelay();
   }
 
-  public AbstractCommand(final String[] aliases) {
+  public AbstractCommand(final CommandAPI<?, S, T, ?> commandAPI, final String[] aliases) {
     super();
     withAliases(aliases);
   }
 
-  public AbstractCommand(final Collection<String> aliases) {
+  public AbstractCommand(final CommandAPI<?, S, T, ?> commandAPI, final Collection<String> aliases) {
     super();
     withAliases(aliases);
   }
 
   @Override
   public abstract T self();
+
+  public abstract String name();
 
   // ============ Usage ============
   public String shortDescription() {
@@ -96,7 +101,123 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
+  /**
+   * Sets the usage description from a newline-separated string.
+   *
+   * @param usage the usage description
+   * @return this command
+   */
+
+  public T withUsage(final String usage) {
+    this.usageDescription = usage == null ? null : usage.split("\n");
+    return self();
+  }
+
+  /**
+   * Sets the usage description lines for this command.
+   *
+   * @param usage the usage description lines
+   * @return this command
+   */
+
+  public T withUsage(final String... usage) {
+    this.usageDescription = usage;
+    return self();
+  }
+
+  /**
+   * Sets the usage description lines for this command.
+   *
+   * @param usage the usage description lines
+   * @return this command
+   */
+
+  public T withUsage(final List<String> usage) {
+    this.usageDescription = usage == null ? null : usage.toArray(String[]::new);
+    return self();
+  }
+
+  /**
+   * Returns the configured usage description lines.
+   *
+   * @return the usage description lines, or {@code null} if not set
+   */
+
+  public String[] usage() {
+    return usageDescription;
+  }
+
+  /**
+   * Sets the short and full help descriptions for this command.
+   *
+   * @param shortDesc the short description
+   * @param fullDesc  the full description
+   * @return this command
+   */
+
+  public T withHelp(
+      final String shortDesc,
+      final String fullDesc) {
+    this.shortDescription = shortDesc;
+    this.fullDescription = fullDesc;
+    return self();
+  }
+
+  /**
+   * Sets the help message from multiple lines.
+   *
+   * @param help the help message lines
+   * @return this command
+   */
+
+  public T withHelp(final List<String> help) {
+    this.helpMessage = String.join("\n", help);
+    return self();
+  }
+
+  /**
+   * Sets the help message for this command.
+   *
+   * @param help the help message
+   * @return this command
+   */
+
+  public T withHelp(final String help) {
+    this.helpMessage = help;
+    return self();
+  }
+
+  /**
+   * Returns the configured help message as individual lines.
+   *
+   * @return the help message lines, or {@code null} if not set
+   */
+
+  public List<String> help() {
+    return helpMessage == null ? null : List.of(helpMessage.split("\n"));
+  }
+
   // ============ Aliases ============
+
+  public List<String> resolveAliases(final String commandPrefix) {
+    final List<String> resolved = new ArrayList<>();
+    for (String alias : aliases) {
+      if (resolved.contains(alias)) {
+        continue;
+      }
+      resolved.add(alias);
+      if (alias.contains(":") || commandPrefix == null) {
+        continue;
+      }
+      alias = commandPrefix + ":" + alias;
+      if (resolved.contains(alias)) {
+        continue;
+      }
+      resolved.add(alias);
+    }
+    return resolved;
+  }
+
   public T withAliases(String alias) {
     alias = StringUtils.prepareLowercase(alias);
     if (alias == null || aliases.contains(alias)) {
@@ -424,14 +545,14 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   // ============ Subcommands ============
-  public T withSubcommands(final Collection<SimpleSubCommand<S>> subs) {
+  public T withSubcommands(final Collection<SubCommand<S>> subs) {
     if (subs == null || subs.isEmpty()) {
       return self();
     }
     if (subcommands == null) {
       subcommands = new HashMap<>();
     }
-    for (final SimpleSubCommand<S> sub : subs) {
+    for (final SubCommand<S> sub : subs) {
       if (sub == null || sub.aliases.isEmpty()) {
         continue;
       }
@@ -443,14 +564,14 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   @SafeVarargs
-  public final T withSubcommands(final SimpleSubCommand<S>... subs) {
+  public final T withSubcommands(final SubCommand<S>... subs) {
     if (subs == null || subs.length == 0) {
       return self();
     }
     if (subcommands == null) {
       subcommands = new HashMap<>();
     }
-    for (final SimpleSubCommand<S> sub : subs) {
+    for (final SubCommand<S> sub : subs) {
       if (sub == null || sub.aliases.isEmpty()) {
         continue;
       }
@@ -461,7 +582,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public final T withSubcommands(final SimpleSubCommand<S> sub) {
+  public final T withSubcommands(final SubCommand<S> sub) {
     if (sub == null || sub.aliases.isEmpty()) {
       return self();
     }
@@ -474,7 +595,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public T setSubcommands(final List<SimpleSubCommand<S>> subs) {
+  public T setSubcommands(final List<SubCommand<S>> subs) {
     if (subs == null) {
       return self();
     }
@@ -487,7 +608,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     } else {
       subcommands.clear();
     }
-    for (final SimpleSubCommand<S> sub : subs) {
+    for (final SubCommand<S> sub : subs) {
       if (sub == null || sub.aliases.isEmpty()) {
         continue;
       }
@@ -499,11 +620,11 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   @SafeVarargs
-  public final T removeSubcommands(final SimpleSubCommand<S>... subs) {
+  public final T removeSubcommands(final SubCommand<S>... subs) {
     if (subs == null || subs.length == 0 || !hasSubcommands()) {
       return self();
     }
-    for (final SimpleSubCommand<S> sub : subs) {
+    for (final SubCommand<S> sub : subs) {
       if (sub == null || sub.aliases.isEmpty()) {
         continue;
       }
@@ -514,11 +635,11 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public T removeSubcommands(final Collection<SimpleSubCommand<S>> subs) {
+  public T removeSubcommands(final Collection<SubCommand<S>> subs) {
     if (subs == null || subs.isEmpty() || !hasSubcommands()) {
       return self();
     }
-    for (final SimpleSubCommand<S> sub : subs) {
+    for (final SubCommand<S> sub : subs) {
       if (sub == null || sub.aliases.isEmpty()) {
         continue;
       }
@@ -529,7 +650,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public T removeSubcommands(final SimpleSubCommand<S> sub) {
+  public T removeSubcommands(final SubCommand<S> sub) {
     if (sub == null || sub.aliases.isEmpty() || !hasSubcommands()) {
       return self();
     }
@@ -547,7 +668,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public boolean hasSubcommand(final SimpleSubCommand<S> sub) {
+  public boolean hasSubcommand(final SubCommand<S> sub) {
     if (sub == null || sub.aliases.isEmpty() || !hasSubcommands()) {
       return false;
     }
@@ -571,7 +692,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return sub != null && subcommands.containsKey(sub);
   }
 
-  public SimpleSubCommand<S> getSubcommand(String sub) {
+  public SubCommand<S> getSubcommand(String sub) {
     if (!hasSubcommands()) {
       return null;
     }
@@ -582,7 +703,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return subcommands.get(sub);
   }
 
-  public Map<String, SimpleSubCommand<S>> subcommands() {
+  public Map<String, SubCommand<S>> subcommands() {
     return subcommands;
   }
 
@@ -654,7 +775,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     if (!hasSubcommands()) {
       return false;
     }
-    for (final SimpleSubCommand<S> sub : subcommands.values()) {
+    for (final SubCommand<S> sub : subcommands.values()) {
       if (sub.hasAnyExecutors()) {
         return true;
       }
@@ -665,7 +786,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   protected void run(final CommandContext<S> source, final CommandArguments args, final int idx,
       final ExecutorType executorType)
       throws CommandException {
-    final SimpleSubCommand<S> sub = getSubcommand(args.getRaw(idx));
+    final SubCommand<S> sub = getSubcommand(args.getRaw(idx));
     if (sub != null) {
       sub.run(source, args, idx + 1, executorType);
       return;
@@ -793,7 +914,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
 
     if (idx >= 0) {
       if (idx < info.args().count()) {
-        final SimpleSubCommand<S> sub = getSubcommand(info.args().getRaw(idx));
+        final SubCommand<S> sub = getSubcommand(info.args().getRaw(idx));
         if (sub != null) {
           if (!sub.checkRequirements(info.source())) {
             return null;
@@ -803,7 +924,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
       }
       if (!subcommands.isEmpty() && idx == 0) {
         final List<String> list = new ArrayList<>();
-        for (final SimpleSubCommand<S> sub : subcommands.values()) {
+        for (final SubCommand<S> sub : subcommands.values()) {
           if (!sub.checkRequirements(info.source())) {
             continue;
           }
@@ -828,6 +949,98 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
       return null;
     }
     return arg.suggestions();
+  }
+
+  /**
+   * Prepares this command for registration by validating executors and populating
+   * default metadata.
+   *
+   * @throws MissingCommandExecutorException if no executors are configured
+   */
+  public void build() {
+    if (!hasAnyExecutors()) {
+      throw new MissingCommandExecutorException(name().toString());
+    }
+    if (fullDescription == null || fullDescription.isBlank()) {
+      fullDescription = shortDescription == null || shortDescription.isBlank()
+          ? "Executes the " + name() + " command."
+          : shortDescription;
+    }
+    if (shortDescription == null || shortDescription.isBlank()) {
+      shortDescription = fullDescription;
+    }
+    if (usageDescription == null || usageDescription.length == 0) {
+      usageDescription = buildUsageString("/", this, name()).toArray(String[]::new);
+    }
+    if (helpMessage == null || helpMessage.isBlank()) {
+      final StringBuilder builder = new StringBuilder();
+      builder.append(shortDescription);
+      if (!Objects.equals(shortDescription, fullDescription)) {
+        builder.append('\n').append(fullDescription);
+      }
+
+      if (usageDescription != null && usageDescription.length != 0) {
+        builder.append("\nUsage:");
+        for (final String usageLine : usageDescription) {
+          if (usageLine != null && !usageLine.isBlank()) {
+            builder.append("\n  ").append(usageLine);
+          }
+        }
+      }
+
+      final List<String> aliasList = new ArrayList<>();
+      if (aliases != null && !aliases.isEmpty()) {
+        for (final String alias : aliases) {
+          if (alias != null && !alias.isBlank() && !alias.equalsIgnoreCase(name())) {
+            aliasList.add(alias);
+          }
+        }
+      }
+      if (!aliasList.isEmpty()) {
+        aliasList.sort(String.CASE_INSENSITIVE_ORDER);
+        builder.append("\nAliases: ").append(String.join(", ", aliasList));
+      }
+
+      helpMessage = builder.toString();
+    }
+  }
+
+  private List<String> buildUsageString(final String prefix, final AbstractCommand<?, S> command,
+      final String label) {
+    final List<String> usages = new ArrayList<>();
+    final String effectiveLabel = (label == null || label.isBlank()) ? formatAliases(command.aliases()) : label;
+    final String base = prefix + effectiveLabel;
+
+    final StringBuilder own = new StringBuilder(base);
+    if (command.arguments() != null) {
+      for (final Argument<?, ?, S> arg : command.arguments()) {
+        own.append(' ').append(arg.helpString());
+      }
+    }
+
+    if (command.hasSubcommands()) {
+      if (command.hasExecutors()) {
+        usages.add(own.toString());
+      }
+      for (final SubCommand<S> subCmd : command.subcommands().values()) {
+        usages.addAll(buildUsageString(base + " ", subCmd, formatAliases(subCmd.aliases())));
+      }
+    } else {
+      usages.add(own.toString());
+    }
+    return usages;
+  }
+
+  private String formatAliases(final java.util.Collection<String> aliases) {
+    if (aliases == null || aliases.isEmpty()) {
+      return "<command>";
+    }
+    if (aliases.size() == 1) {
+      return aliases.iterator().next();
+    }
+    final List<String> sorted = new ArrayList<>(aliases);
+    sorted.sort(String.CASE_INSENSITIVE_ORDER);
+    return "<" + String.join("|", sorted) + ">";
   }
 
   @Override

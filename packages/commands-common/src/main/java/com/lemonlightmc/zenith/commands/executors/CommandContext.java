@@ -6,10 +6,10 @@ public abstract class CommandContext<S> {
     protected static final UUID CONSOLE_UUID = UUID.nameUUIDFromBytes("zenith-console".getBytes());
 
     protected final String label;
-    protected final RootCommand<?, S> cmd;
+    protected final AbstractCommand<?, S> cmd;
     protected final S sender;
 
-    public CommandContext(final RootCommand<?, S> cmd, final String label, final S sender) {
+    public CommandContext(final AbstractCommand<?, S> cmd, final String label, final S sender) {
         if (sender == null) {
             throw new IllegalArgumentException("CommandContext Sender cannot be null");
         }
@@ -37,7 +37,7 @@ public abstract class CommandContext<S> {
         return label;
     }
 
-    public RootCommand<?, S> rootCommand() {
+    public AbstractCommand<?, S> command() {
         return cmd;
     }
 

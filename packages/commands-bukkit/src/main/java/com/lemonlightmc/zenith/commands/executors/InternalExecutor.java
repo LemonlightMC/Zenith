@@ -3,36 +3,43 @@ package com.lemonlightmc.zenith.commands.executors;
 import java.util.List;
 
 import org.bukkit.Location;
-import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 
 import com.lemonlightmc.zenith.ZenithProvider;
-import com.lemonlightmc.zenith.commands.CommandAPI;
-import com.lemonlightmc.zenith.commands.SimpleCommand;
+import com.lemonlightmc.zenith.commands.Command;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
 
 /**
  * Bukkit {@link Command} adapter that delegates execution and tab completion to
- * a {@link SimpleCommand}.
+ * a {@link Command}.
  */
-public class InternalExecutor extends Command {
+public class InternalExecutor extends org.bukkit.command.Command {
 
-  private final SimpleCommand cmd;
+  private final Command cmd;
+  private final CommandHandler<CommandSender, BukkitCommandContext> handler;
   private final boolean runAsync;
 
   /**
    * Creates a new internal executor for the given simple command.
    *
    * @param cmd      the simple command to delegate to
+   * @param handler  the command handler to delegate execution to
    * @param runAsync {@code true} to execute command handling asynchronously
-   * @throws IllegalArgumentException if {@code cmd} is {@code null}
+   * @throws IllegalArgumentException if {@code cmd} or {@code handler} is
+   *                                  {@code null}
    */
-  public InternalExecutor(final SimpleCommand cmd, final boolean runAsync) {
+  public InternalExecutor(final Command cmd, final CommandHandler<CommandSender, BukkitCommandContext> handler,
+      final boolean runAsync) {
     super(cmd == null ? null : cmd.name());
     if (cmd == null) {
       throw new IllegalArgumentException("Command cannot be null");
     }
+    if (handler == null) {
+      throw new IllegalArgumentException("Handler cannot be null");
+    }
     this.cmd = cmd;
+    this.handler = handler;
     super.setAliases(List.copyOf(cmd.aliases()));
     this.runAsync = runAsync;
   }
@@ -42,7 +49,7 @@ public class InternalExecutor extends Command {
    *
    * @return the simple command
    */
-  public SimpleCommand getSimpleCommand() {
+  public Command getCommand() {
     return cmd;
   }
 
@@ -73,10 +80,6 @@ public class InternalExecutor extends Command {
    */
   @Override
   public boolean setLabel(final String label) {
-    if (super.setLabel(label)) {
-      cmd.setName(label);
-      return true;
-    }
     return false;
   }
 
@@ -90,17 +93,14 @@ public class InternalExecutor extends Command {
    */
   @Override
   public boolean execute(final CommandSender sender, final String label0, final String[] args) {
-    if (!CommandAPI.getHandler().shouldHandle(cmd, sender, label0)) {
+    if (!handler.shouldHandle(cmd, sender, label0)) {
       return true;
     }
     if (!runAsync) {
-      CommandAPI.getHandler().run(cmd, label0, sender, args);
+      handler.run(cmd, label0, sender, args);
       return true;
     }
-    GlobalScheduler
-        .runAsync(() -> {
-          CommandAPI.getHandler().run(cmd, label0, sender, args);
-        });
+    GlobalScheduler.runAsync(() -> handler.run(cmd, label0, sender, args));
     return true;
   }
 
@@ -119,10 +119,10 @@ public class InternalExecutor extends Command {
       final String label,
       final String[] args,
       final Location location) {
-    if (!CommandAPI.getHandler().shouldHandle(cmd, sender, label)) {
+    if (!handler.shouldHandle(cmd, sender, label)) {
       return List.of();
     }
-    return CommandAPI.getHandler().tabComplete(cmd, label, sender, args);
+    return handler.tabComplete(cmd, label, sender, args);
   }
 
   @Override

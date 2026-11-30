@@ -18,7 +18,7 @@ import com.lemonlightmc.zenith.ZenithProvider;
 
 import com.lemonlightmc.zenith.additive.StringUtils;
 import com.lemonlightmc.zenith.additive.logger.GlobalLogger;
-import com.lemonlightmc.zenith.commands.SimpleSubCommand;
+import com.lemonlightmc.zenith.commands.SubCommand;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandArguments;
 import com.lemonlightmc.zenith.commands.argumentsbase.ParsedArgument;
@@ -30,15 +30,15 @@ import com.lemonlightmc.zenith.commands.executors.Executors.ExecutorType;
 import com.lemonlightmc.zenith.commands.suggestions.SuggestionInfo;
 import com.lemonlightmc.zenith.commands.suggestions.Suggestions;
 
-public class CommandHandler<S> {
+public class CommandHandler<S, CTX extends CommandContext<S>> {
   public static final int DEFAULT_MAX_TABCOMPLETIONS = 128;
 
   private static volatile Object vault;
   private static volatile boolean vaultAttempted;
 
-  private final CommandContextFactory<S> sourceFactory;
+  private final CommandContextFactory<S, CTX> sourceFactory;
 
-  public CommandHandler(final CommandContextFactory<S> sourceFactory) {
+  public CommandHandler(final CommandContextFactory<S, CTX> sourceFactory) {
     this.sourceFactory = sourceFactory;
   }
 
@@ -178,7 +178,7 @@ public class CommandHandler<S> {
     }
   }
 
-  public CommandContext<S> createCommandSource(final RootCommand<?, S> cmd, final String label, final S sender) {
+  public CTX createCommandSource(final AbstractCommand<?, S> cmd, final String label, final S sender) {
     try {
       return sourceFactory.create(cmd, label, sender);
     } catch (final Exception e) {
@@ -186,7 +186,7 @@ public class CommandHandler<S> {
     }
   }
 
-  public void run(final RootCommand<?, S> cmd, final String label, final S sender, final String[] args) {
+  public void run(final AbstractCommand<?, S> cmd, final String label, final S sender, final String[] args) {
     try {
       final CommandContext<S> source = createCommandSource(cmd, label, sender);
       final CommandArguments cmdArgs = parse(cmd, source, args == null ? new String[0] : args);
@@ -207,7 +207,7 @@ public class CommandHandler<S> {
   }
 
   public List<String> tabComplete(
-      final RootCommand<?, S> cmd,
+      final AbstractCommand<?, S> cmd,
       final String label,
       final S sender,
       String[] args) {
@@ -264,7 +264,7 @@ public class CommandHandler<S> {
     final StringReader reader = new StringReader(String.join(" ", args));
     int i = 0;
     while (i++ < args.length) {
-      final SimpleSubCommand<S> sub = thisCmd.getSubcommand(args[i]);
+      final SubCommand<S> sub = thisCmd.getSubcommand(args[i]);
       if (sub == null) {
         break;
       }
@@ -326,7 +326,7 @@ public class CommandHandler<S> {
     return string.regionMatches(true, 0, prefix, 0, prefix.length());
   }
 
-  public boolean shouldHandle(final RootCommand<?, S> cmd, final S sender, final String label) {
+  public boolean shouldHandle(final AbstractCommand<?, S> cmd, final S sender, final String label) {
     if (sender == null || cmd == null) {
       return false;
     }

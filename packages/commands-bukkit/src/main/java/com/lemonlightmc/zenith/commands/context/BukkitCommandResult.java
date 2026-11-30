@@ -1,4 +1,4 @@
-package com.lemonlightmc.zenith.commands;
+package com.lemonlightmc.zenith.commands.context;
 
 import java.util.Arrays;
 import org.bukkit.command.Command;

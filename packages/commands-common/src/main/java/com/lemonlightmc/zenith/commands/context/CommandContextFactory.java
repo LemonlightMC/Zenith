@@ -1,9 +1,9 @@
 package com.lemonlightmc.zenith.commands.context;
 
 import com.lemonlightmc.zenith.commands.executors.CommandContext;
-import com.lemonlightmc.zenith.commands.executors.RootCommand;
+import com.lemonlightmc.zenith.commands.executors.AbstractCommand;
 
-public interface CommandContextFactory<S> {
+public interface CommandContextFactory<S, CTX extends CommandContext<S>> {
 
-    public CommandContext<S> create(final RootCommand<?, S> cmd, String label, final S sender);
+    public CTX create(final AbstractCommand<?, S> cmd, String label, final S sender);
 }

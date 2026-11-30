@@ -52,7 +52,7 @@ public class CommandAPIOld {
     }
 
     try {
-      KNOWN_COMMANDS_FIELD = SimpleCommandMap.class.getDeclaredField("knownCommands");
+      KNOWN_COMMANDS_FIELD = CommandMap.class.getDeclaredField("knownCommands");
       KNOWN_COMMANDS_FIELD.setAccessible(true);
     } catch (final NoSuchFieldException | InaccessibleObjectException e) {
       throw new RuntimeException(e);
@@ -150,12 +150,12 @@ public class CommandAPIOld {
    * @return a new simple command builder
    * @throws InvalidCommandNameException if {@code key} is {@code null} or empty
    */
-  public static SimpleCommand command(String key) {
+  public static Command command(String key) {
     if (key == null || key.length() == 0) {
       throw new InvalidCommandNameException(key);
     }
     key = key.startsWith("/") ? key.substring(1) : key;
-    return new SimpleCommand(
+    return new Command(
         new NamespacedKey(ZenithProvider.instance().namespace(), key));
   }
 
@@ -165,8 +165,8 @@ public class CommandAPIOld {
    * @param key the command key
    * @return a new simple command builder
    */
-  public static SimpleCommand command(final NamespacedKey key) {
-    return new SimpleCommand(key);
+  public static Command command(final NamespacedKey key) {
+    return new Command(key);
   }
 
   /**
@@ -175,8 +175,8 @@ public class CommandAPIOld {
    * @param aliases the subcommand aliases
    * @return a new subcommand builder
    */
-  public static SimpleSubCommand<CommandSender> subCommand(final String... aliases) {
-    return new SimpleSubCommand<CommandSender>(aliases);
+  public static SubCommand<CommandSender> subCommand(final String... aliases) {
+    return new SubCommand<CommandSender>(aliases);
   }
 
   /**
@@ -185,7 +185,7 @@ public class CommandAPIOld {
    * @param command the command to register
    * @return {@code true} if registration succeeds; {@code false} otherwise
    */
-  public static boolean register(final SimpleCommand command) {
+  public static boolean register(final Command command) {
     try {
       if (command == null) {
         throw new IllegalArgumentException("Command cannot be null");
@@ -194,7 +194,7 @@ public class CommandAPIOld {
         throw new IllegalArgumentException("At least one alias must be provided");
       }
       command.build();
-      final InternalExecutor cmd = new InternalExecutor(command, false);
+      final InternalExecutor cmd = new InternalExecutor(command, getHandler(), false);
       return getCommandMap().register(cmd.getLabel(), cmd.namespace(), cmd);
     } catch (final Exception e) {
       GlobalLogger.warn("Failed to register a command: " + (command == null ? "null" : command.name().toString()));
@@ -347,7 +347,7 @@ public class CommandAPIOld {
    * @return {@code true} if the command was removed or not present; {@code false}
    *         on failure
    */
-  public static boolean unregister(final SimpleCommand command) {
+  public static boolean unregister(final Command command) {
     if (command == null) {
       return true;
     }
@@ -466,12 +466,12 @@ public class CommandAPIOld {
    * @param key the command key to resolve
    * @return the matching simple command, or {@code null} if none is found
    */
-  public static SimpleCommand getSimpleCommand(final String key) {
+  public static Command getCommand(final String key) {
     final Command cmd = getCommand(key);
     if (cmd == null || !(cmd instanceof InternalExecutor)) {
       return null;
     }
-    return ((InternalExecutor) cmd).getSimpleCommand();
+    return ((InternalExecutor) cmd).getCommand();
   }
 
   /**
@@ -503,8 +503,8 @@ public class CommandAPIOld {
    * @param key the namespaced command key to resolve
    * @return the matching simple command, or {@code null} if none is found
    */
-  public static SimpleCommand getSimpleCommand(final NamespacedKey key) {
-    return key == null ? null : getSimpleCommand(key.toString());
+  public static Command getCommand(final NamespacedKey key) {
+    return key == null ? null : getCommand(key.toString());
   }
 
   /**
@@ -523,7 +523,7 @@ public class CommandAPIOld {
    * @param command the command to check
    * @return {@code true} if the command is registered; {@code false} otherwise
    */
-  public static boolean isRegistered(final SimpleCommand command) {
+  public static boolean isRegistered(final Command command) {
     return command == null ? false : isRegistered(command.name().toString());
   }
 
@@ -567,7 +567,7 @@ public class CommandAPIOld {
    * @param args    the command arguments
    * @return {@code true} if the command was handled; {@code false} otherwise
    */
-  public static boolean dispatch(CommandSender sender, final SimpleCommand command, final String[] args) {
+  public static boolean dispatch(CommandSender sender, final Command command, final String[] args) {
     if (sender == null) {
       sender = Bukkit.getConsoleSender();
     }
@@ -611,7 +611,7 @@ public class CommandAPIOld {
    * @param args    the command arguments
    * @return {@code true} if the command was handled; {@code false} otherwise
    */
-  public static boolean dispatch(final SimpleCommand command, final String[] args) {
+  public static boolean dispatch(final Command command, final String[] args) {
     return dispatch(Bukkit.getConsoleSender(), command, args);
   }
 
@@ -662,7 +662,7 @@ public class CommandAPIOld {
    * @param command the command to execute
    * @param args    the command arguments
    */
-  public static void dispatchAsync(final CommandSender sender, final SimpleCommand command, final String[] args) {
+  public static void dispatchAsync(final CommandSender sender, final Command command, final String[] args) {
     GlobalScheduler.runAsync(() -> {
       dispatch(sender, command, args);
     });
@@ -674,7 +674,7 @@ public class CommandAPIOld {
    * @param command the command to execute
    * @param args    the command arguments
    */
-  public static void dispatchAsync(final SimpleCommand command, final String[] args) {
+  public static void dispatchAsync(final Command command, final String[] args) {
     GlobalScheduler.runAsync(() -> {
       dispatch(Bukkit.getConsoleSender(), command, args);
     });

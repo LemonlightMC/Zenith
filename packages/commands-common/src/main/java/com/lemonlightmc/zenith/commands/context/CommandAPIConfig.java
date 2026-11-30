@@ -1,31 +1,32 @@
 package com.lemonlightmc.zenith.commands.context;
 
+import java.time.Duration;
 import java.util.List;
 
-import com.lemonlightmc.zenith.additive.interfaces.Builder;
+import com.lemonlightmc.zenith.additive.time.PolyTimeUnit;
+import com.lemonlightmc.zenith.commands.executors.CommandContext;
 import com.lemonlightmc.zenith.commands.suggestions.SuggestionProvider;
 
-public class CommandAPIConfig<S> {
+public abstract class CommandAPIConfig<C extends CommandAPIConfig<C, S, CTX>, S, CTX extends CommandContext<S>> {
 
     private final Class<S> sourceClass;
-    @SuppressWarnings({ "rawtypes" })
+    @SuppressWarnings("rawtypes")
     private CommandSourceMapper sourceMapper = CommandSourceMapper.identity();
-    private CommandContextFactory<S> contextFactory;
+    private CommandContextFactory<S, CTX> contextFactory;
     private SuggestionProvider<S> defaultSuggestionProvider = (info) -> List.of();
 
     private String commandPrefix;
     private String unhandledExceptionMessage = "An internal error occurred while executing this command.";
     private boolean optionalParameterSuggestionOverlap;
+    private Duration defaultCooldown = Duration.ofSeconds(1);
+    private Duration defaultDelay = null;
 
-    CommandAPIConfig(final Class<S> sourceClass, final CommandContextFactory<S> contextFactory) {
+    protected CommandAPIConfig(final Class<S> sourceClass, final CommandContextFactory<S, CTX> contextFactory) {
         this.sourceClass = sourceClass;
         this.contextFactory = contextFactory;
     }
 
-    public static <S> CommandAPIConfigBuilder<S> builder(final Class<S> sourceClass,
-            final CommandContextFactory<S> contextFactory) {
-        return new CommandAPIConfigBuilder<>(sourceClass, contextFactory);
-    }
+    public abstract C self();
 
     public Class<S> sourceClass() {
         return sourceClass;
@@ -39,150 +40,90 @@ public class CommandAPIConfig<S> {
 
     @SuppressWarnings("rawtypes")
 
-    public void sourceMapper(final CommandSourceMapper mapper) {
+    public C sourceMapper(final CommandSourceMapper mapper) {
         this.sourceMapper = mapper;
+        return self();
     }
 
     public String commandPrefix() {
         return commandPrefix;
     }
 
-    public void commandPrefix(final String cmdPrefix) {
+    public C commandPrefix(final String cmdPrefix) {
         if (cmdPrefix == null || cmdPrefix.isEmpty()) {
             throw new IllegalArgumentException("Command prefix cannot be null");
         }
         this.commandPrefix = cmdPrefix;
+        return self();
     }
 
     public boolean optionalParameterSuggestionOverlappingEnabled() {
         return optionalParameterSuggestionOverlap;
     }
 
-    public void optionalParameterSuggestionOverlap(final boolean enabled) {
+    public C optionalParameterSuggestionOverlap(final boolean enabled) {
         this.optionalParameterSuggestionOverlap = enabled;
+        return self();
     }
 
-    public CommandContextFactory<S> contextFactory() {
+    public CommandContextFactory<S, CTX> contextFactory() {
         return contextFactory;
     }
 
-    public void contextFactory(final CommandContextFactory<S> contextFactory) {
+    public C contextFactory(final CommandContextFactory<S, CTX> contextFactory) {
         if (contextFactory == null) {
             throw new IllegalArgumentException("Context factory cannot be null");
         }
         this.contextFactory = contextFactory;
+        return self();
     }
 
-    public SuggestionProvider<S> defaultSuggestionResolver() {
+    public SuggestionProvider<S> defaultSuggestionProvider() {
         return defaultSuggestionProvider;
     }
 
-    public void defaultSuggestionProvider(final SuggestionProvider<S> defaultSuggestionProvider) {
+    public C defaultSuggestionProvider(final SuggestionProvider<S> defaultSuggestionProvider) {
         this.defaultSuggestionProvider = defaultSuggestionProvider;
+        return self();
     }
 
     public String unhandledExceptionMessage() {
         return unhandledExceptionMessage;
     }
 
-    public void unhandledExceptionMessage(final String message) {
+    public C unhandledExceptionMessage(final String message) {
         if (message == null || message.isEmpty()) {
-            return;
+            return self();
         }
         this.unhandledExceptionMessage = message;
+        return self();
     }
 
-    public static class CommandAPIConfigBuilder<S> implements Builder<CommandAPIConfig<S>> {
+    public Duration defaultCooldown() {
+        return defaultCooldown;
+    }
 
-        private final Class<S> sourceClass;
-        private CommandSourceMapper<S, ?> sourceMapper;
-        private CommandContextFactory<S> contextFactory;
-        private String commandPrefix;
-        private boolean optionalParameterSuggestionOverlap;
-        private SuggestionProvider<S> defaultSuggestionProvider;
-        private String unhandledExceptionMessage;
+    public C defaultCooldown(final long cooldown) {
+        this.defaultCooldown = Duration.ofMillis(Math.max(cooldown, 0));
+        return self();
+    }
 
-        public CommandAPIConfigBuilder(final Class<S> sourceClass, final CommandContextFactory<S> contextFactory) {
-            this.sourceClass = sourceClass;
-            this.contextFactory = contextFactory;
-        }
+    public C defaultCooldown(final long cooldown, final PolyTimeUnit unit) {
+        this.defaultCooldown = Duration.ofMillis(unit.toMillis(Math.max(cooldown, 0)));
+        return self();
+    }
 
-        public Class<S> sourceClass() {
-            return sourceClass;
-        }
+    public Duration defaultDelay() {
+        return defaultDelay;
+    }
 
-        public CommandContextFactory<S> contextFactory() {
-            return contextFactory;
-        }
+    public C defaultDelay(final long delay) {
+        this.defaultDelay = Duration.ofMillis(Math.max(delay, -1));
+        return self();
+    }
 
-        public void contextFactory(final CommandContextFactory<S> contextFactory) {
-            this.contextFactory = contextFactory;
-        }
-
-        public CommandAPIConfigBuilder<S> sourceMapper(final CommandSourceMapper<S, ?> sourceMapper) {
-            this.sourceMapper = sourceMapper;
-            return this;
-        }
-
-        public CommandSourceMapper<S, ?> sourceMapper() {
-            return sourceMapper;
-        }
-
-        public CommandAPIConfigBuilder<S> commandPrefix(final String commandPrefix) {
-            this.commandPrefix = commandPrefix;
-            return this;
-        }
-
-        public String commandPrefix() {
-            return commandPrefix;
-        }
-
-        public CommandAPIConfigBuilder<S> optionalParameterSuggestionOverlap(final boolean enabled) {
-            this.optionalParameterSuggestionOverlap = enabled;
-            return this;
-        }
-
-        public boolean optionalParameterSuggestionOverlappingEnabled() {
-            return optionalParameterSuggestionOverlap;
-        }
-
-        public CommandAPIConfigBuilder<S> unhandledExceptionMessage(final String message) {
-            this.unhandledExceptionMessage = message;
-            return this;
-        }
-
-        public String unhandledExceptionMessage() {
-            return unhandledExceptionMessage;
-        }
-
-        public CommandAPIConfigBuilder<S> defaultSuggestionProvider(
-                final SuggestionProvider<S> defaultSuggestionProvider) {
-            this.defaultSuggestionProvider = defaultSuggestionProvider;
-            return this;
-        }
-
-        public SuggestionProvider<S> defaultSuggestionProvider() {
-            return defaultSuggestionProvider;
-        }
-
-        @Override
-        public CommandAPIConfig<S> build() {
-            final CommandAPIConfig<S> config = new CommandAPIConfig<S>(sourceClass, contextFactory);
-            config.optionalParameterSuggestionOverlap(optionalParameterSuggestionOverlap);
-            if (sourceMapper != null) {
-                config.sourceMapper(sourceMapper);
-            }
-            if (commandPrefix != null) {
-                config.commandPrefix(commandPrefix);
-            }
-            if (unhandledExceptionMessage != null) {
-                config.unhandledExceptionMessage(unhandledExceptionMessage);
-            }
-            if (defaultSuggestionProvider != null) {
-                config.defaultSuggestionProvider(defaultSuggestionProvider);
-            }
-            return config;
-        }
-
+    public C defaultDelay(final long delay, final PolyTimeUnit unit) {
+        this.defaultDelay = Duration.ofMillis(unit.toMillis(Math.max(delay, -1)));
+        return self();
     }
 }

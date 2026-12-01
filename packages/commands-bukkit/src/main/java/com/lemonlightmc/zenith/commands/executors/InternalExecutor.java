@@ -6,8 +6,8 @@ import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 
 import com.lemonlightmc.zenith.ZenithProvider;
+import com.lemonlightmc.zenith.commands.BukkitCommandAPI;
 import com.lemonlightmc.zenith.commands.Command;
-import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
 
 /**
@@ -17,7 +17,7 @@ import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
 public class InternalExecutor extends org.bukkit.command.Command {
 
   private final Command cmd;
-  private final CommandHandler<CommandSender, BukkitCommandContext> handler;
+  private final BukkitCommandAPI api;
   private final boolean runAsync;
 
   /**
@@ -29,17 +29,14 @@ public class InternalExecutor extends org.bukkit.command.Command {
    * @throws IllegalArgumentException if {@code cmd} or {@code handler} is
    *                                  {@code null}
    */
-  public InternalExecutor(final Command cmd, final CommandHandler<CommandSender, BukkitCommandContext> handler,
+  public InternalExecutor(final Command cmd, final BukkitCommandAPI api,
       final boolean runAsync) {
     super(cmd == null ? null : cmd.name());
     if (cmd == null) {
       throw new IllegalArgumentException("Command cannot be null");
     }
-    if (handler == null) {
-      throw new IllegalArgumentException("Handler cannot be null");
-    }
     this.cmd = cmd;
-    this.handler = handler;
+    this.api = api;
     super.setAliases(List.copyOf(cmd.aliases()));
     this.runAsync = runAsync;
   }
@@ -92,15 +89,15 @@ public class InternalExecutor extends org.bukkit.command.Command {
    * @return {@code true} after handling is scheduled or completed
    */
   @Override
-  public boolean execute(final CommandSender sender, final String label0, final String[] args) {
-    if (!handler.shouldHandle(cmd, sender, label0)) {
+  public boolean execute(final CommandSender sender, final String commandName, final String[] args) {
+    if (!api.handler().shouldHandle(cmd, sender, commandName)) {
       return true;
     }
     if (!runAsync) {
-      handler.run(cmd, label0, sender, args);
+      api.execute(sender, cmd, commandName, args);
       return true;
     }
-    GlobalScheduler.runAsync(() -> handler.run(cmd, label0, sender, args));
+    GlobalScheduler.runAsync(() -> api.execute(sender, cmd, commandName, args));
     return true;
   }
 
@@ -119,10 +116,10 @@ public class InternalExecutor extends org.bukkit.command.Command {
       final String label,
       final String[] args,
       final Location location) {
-    if (!handler.shouldHandle(cmd, sender, label)) {
+    if (!api.handler().shouldHandle(cmd, sender, label)) {
       return List.of();
     }
-    return handler.tabComplete(cmd, label, sender, args);
+    return api.handler().tabComplete(cmd, label, sender, args);
   }
 
   @Override

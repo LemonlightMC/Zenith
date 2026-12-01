@@ -11,9 +11,12 @@ import java.util.function.Consumer;
 import org.bukkit.NamespacedKey;
 
 import com.lemonlightmc.zenith.additive.interfaces.Builder;
+import com.lemonlightmc.zenith.additive.logger.GlobalLogger;
+import com.lemonlightmc.zenith.additive.logger.LoggerAdapter;
 import com.lemonlightmc.zenith.commands.context.CommandAPIConfig;
 import com.lemonlightmc.zenith.commands.context.CommandContextFactory;
 import com.lemonlightmc.zenith.commands.context.CommandSourceMapper;
+import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 import com.lemonlightmc.zenith.commands.executors.AbstractCommand;
 import com.lemonlightmc.zenith.commands.executors.CommandContext;
 import com.lemonlightmc.zenith.commands.executors.CommandHandler;
@@ -25,23 +28,33 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
         protected final CONFIG config;
         protected final Map<String, CMD> commands = new ConcurrentHashMap<>();
         protected final CommandHandler<S, CTX> handler;
+        protected final LoggerAdapter logger;
 
         public CommandAPI(final CONFIG config) {
                 this.config = config;
                 this.handler = new CommandHandler<>(config.contextFactory());
+                this.logger = GlobalLogger.getLogger("commandapi");
+        }
+
+        public CONFIG config() {
+                return config;
         }
 
         protected Map<String, CMD> commandMap() {
                 return commands;
         }
 
+        public CommandHandler<S, CTX> handler() {
+                return handler;
+        }
+
+        public LoggerAdapter logger() {
+                return logger;
+        }
+
         abstract ServerPlatform platform();
 
         public void shutdownPlatform() {
-        }
-
-        public CONFIG config() {
-                return config;
         }
 
         public CommandAPI<CONFIG, S, CMD, CTX> configure(final Consumer<CONFIG> configurer) {
@@ -50,20 +63,6 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
                 }
                 return this;
         }
-
-        abstract CTX execute(CTX context) throws Throwable;
-
-        abstract CTX execute(
-                        S source, CMD command,
-                        String commandName, String... rawInput);
-
-        abstract CTX execute(S sender, String commandName, String[] rawInput);
-
-        abstract CTX execute(S sender, String commandName, String rawArgsOneLine);
-
-        abstract CTX execute(S sender, String commandLine);
-
-        abstract CompletableFuture<List<String>> tabComplete(S sender, String fullCommandLine);
 
         public CMD getCommand(final String name) {
                 return name == null || name.isEmpty() ? null : commands.get(name);
@@ -198,6 +197,126 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
                                                 + ". Ensure it has an accessible no-arg or CommandAPI constructor.");
         }
 
+        public CTX execute(final CTX context, final String[] args) throws CommandException {
+                if (context == null) {
+                        throw new IllegalArgumentException("Command Context cannot be null");
+                }
+                handler.run(context, handler.prepareArgsStripped(args));
+                return context;
+
+        }
+
+        public CTX execute(final S sender, final String[] args) throws CommandException {
+                if (args == null) {
+                        throw new IllegalArgumentException("Command cannot be resolved");
+                }
+                final int len = args.length;
+                if (len == 0) {
+                        throw new IllegalArgumentException("Command cannot be resolved");
+                }
+                if (len == 1 && (args[0] == null || args[0].isEmpty())) {
+                        throw new IllegalArgumentException("Command cannot be resolved");
+                }
+                final String commandName = args[0].startsWith("/") ? args[0].substring(1) : args[0];
+                final CMD command = getCommand(commandName);
+                if (command == null) {
+                        throw new IllegalArgumentException("Command cannot be null");
+                }
+                final CTX context = handler.createCommandSource(command, commandName, sender);
+
+                final String[] newArgs = new String[len - 1];
+                System.arraycopy(args, 1, newArgs, 0, len - 1);
+                execute(context, newArgs);
+                return context;
+        }
+
+        public CTX execute(final S sender, final String rawInput) throws CommandException {
+                return execute(sender, handler.splitArgs(rawInput));
+        }
+
+        public CTX execute(final S sender, final CMD command, final String rawInput) throws CommandException {
+                if (command == null) {
+                        throw new IllegalArgumentException("Command cannot be null");
+                }
+                final CTX context = handler.createCommandSource(command, command.name(), sender);
+                execute(context, handler.splitArgs(rawInput));
+                return context;
+        }
+
+        public CTX execute(final S sender, final String commandName, final String rawInput) throws CommandException {
+                final CMD command = getCommand(commandName);
+                if (command == null) {
+                        throw new IllegalArgumentException("Command cannot be null");
+                }
+                final CTX context = handler.createCommandSource(command, commandName, sender);
+                execute(context, handler.splitArgs(rawInput));
+                return context;
+        }
+
+        public CTX execute(final S sender, final CMD command, final String commandName, final String rawInput)
+                        throws CommandException {
+                return execute(sender, command, commandName, handler.splitArgs(rawInput));
+        }
+
+        public CTX execute(final S sender, CMD command, String commandName, final String[] rawInput)
+                        throws CommandException {
+                if (command == null && (commandName == null || commandName.isEmpty())) {
+                        throw new IllegalArgumentException("Command cannot be null");
+                }
+                if (command == null) {
+                        command = getCommand(commandName);
+                        if (command == null) {
+                                throw new IllegalArgumentException("Command cannot be null");
+                        }
+                } else if (commandName == null || commandName.isEmpty()) {
+                        commandName = command.name();
+                }
+
+                final CTX context = handler.createCommandSource(command, commandName, sender);
+                execute(context, rawInput);
+                return context;
+        }
+
+        public CompletableFuture<List<String>> tabComplete(final CTX context, final String rawInput)
+                        throws CommandException {
+                final String[] args = handler.prepareArgsStripped(handler.splitArgs(rawInput));
+                return CompletableFuture.completedFuture(handler.tabComplete(context, args));
+        }
+
+        public CompletableFuture<List<String>> tabComplete(final CTX context, String[] args)
+                        throws CommandException {
+                args = handler.prepareArgsStripped(args);
+                return CompletableFuture.completedFuture(handler.tabComplete(context, args));
+        }
+
+        public CompletableFuture<List<String>> tabComplete(final S sender, final String rawInput)
+                        throws CommandException {
+                return tabComplete(sender, handler.splitArgs(rawInput));
+        }
+
+        public CompletableFuture<List<String>> tabComplete(final S sender, String[] args)
+                        throws CommandException {
+                if (args == null) {
+                        return CompletableFuture.completedFuture(List.of());
+                }
+                if (args.length == 0) {
+                        return CompletableFuture.completedFuture(List.of());
+                }
+                if (args.length == 1 && (args[0] == null || args[0].isEmpty())) {
+                        return CompletableFuture.completedFuture(List.of());
+                }
+                final String commandName = args[0].startsWith("/") ? args[0].substring(1) : args[0];
+                final CMD command = getCommand(commandName);
+                if (command == null) {
+                        return CompletableFuture.completedFuture(List.of());
+                }
+                final CTX context = handler.createCommandSource(command, commandName, sender);
+
+                final String[] newArgs = new String[args.length - 1];
+                System.arraycopy(args, 1, newArgs, 0, args.length - 1);
+                return CompletableFuture.completedFuture(handler.tabComplete(context, args));
+        }
+
         public static abstract class CommandAPIBuilder<API extends CommandAPI<CONFIG, S, ?, CTX>, CONFIG extends CommandAPIConfig<CONFIG, S, CTX>, CTX extends CommandContext<S>, B extends CommandAPIBuilder<API, CONFIG, CTX, B, S>, S>
                         implements Builder<API> {
                 protected final CONFIG config;
@@ -271,4 +390,5 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
                 public abstract API build();
 
         }
+
 }

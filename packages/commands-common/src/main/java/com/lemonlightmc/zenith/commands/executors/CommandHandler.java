@@ -179,6 +179,9 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
   }
 
   public CTX createCommandSource(final AbstractCommand<?, S> cmd, final String label, final S sender) {
+    if (sender == null) {
+      throw new IllegalArgumentException("Command Sender cannot be null");
+    }
     try {
       return sourceFactory.create(cmd, label, sender);
     } catch (final Exception e) {
@@ -186,47 +189,68 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
     }
   }
 
-  public void run(final AbstractCommand<?, S> cmd, final String label, final S sender, final String[] args) {
+  public String[] splitArgs(String rawInput) {
+    rawInput = StringUtils.prepare(rawInput);
+    return rawInput == null ? null : rawInput.split("\\s+");
+  }
+
+  public String[] prepareArgsStripped(final String[] args) {
+    if (args == null) {
+      return null;
+    }
+    int len = args.length;
+    if (len == 0) {
+      return null;
+    }
+    if (len == 1 && (args[0] == null || args[0].isEmpty())) {
+      return null;
+    }
+    if (!args[0].startsWith("/")) {
+      return args;
+    }
+    len -= 1;
+    final String[] newArgs = new String[len];
+    System.arraycopy(args, 1, newArgs, 0, len);
+    return newArgs;
+  }
+
+  public void run(final CTX context, final String[] args) {
     try {
-      final CommandContext<S> source = createCommandSource(cmd, label, sender);
-      final CommandArguments cmdArgs = parse(cmd, source, args == null ? new String[0] : args);
+      final CommandArguments cmdArgs = parse(context.command(), context, args == null ? new String[0] : args);
       if (cmdArgs == null) {
         return;
       }
-      cmd.run(source, cmdArgs, 0, getExecutorType(sender));
+      context.command().run(context.command(), cmdArgs, 0, getExecutorType(context.sender()));
     } catch (final CommandException ex) {
       throw ex;
     } catch (final Throwable ex) {
       throw new CommandException(
           "Exception while executing command '" +
-              (cmd == null ? "null" : cmd.name()) +
+              (context
+                  .command() == null ? "null" : context.command().name())
+              +
               "' in plugin " +
               ZenithProvider.instance().getFullName(),
           ex);
     }
   }
 
-  public List<String> tabComplete(
-      final AbstractCommand<?, S> cmd,
-      final String label,
-      final S sender,
-      String[] args) {
+  public List<String> tabComplete(final CTX context, String[] args) {
     if (args == null) {
       args = new String[0];
     }
     try {
-      final CommandContext<S> source = createCommandSource(cmd, label, sender);
-      if (!cmd.checkRequirements(source)) {
+      if (!context.command().checkRequirements(context)) {
         return List.of();
       }
-      final CommandArguments cmdArgs = parse(cmd, source, args);
+      final CommandArguments cmdArgs = parse(context.command(), context, args);
       if (cmdArgs == null) {
         return List.of();
       }
       final String token = args.length > 0 ? args[args.length - 1] : "";
-      final SuggestionInfo<S> info = new SuggestionInfo<S>(source, cmdArgs, token);
+      final SuggestionInfo<S> info = new SuggestionInfo<S>(context, cmdArgs, token);
 
-      final List<Suggestions<S>> temp = cmd.tabComplete(info, 0);
+      final List<Suggestions<S>> temp = context.command().tabComplete(info, 0);
       if (temp == null) {
         return List.of();
       }
@@ -250,7 +274,7 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
     } catch (final Throwable ex) {
       final StringBuilder message = new StringBuilder("Unhandled exception during tab completion for command '/");
       message
-          .append(cmd == null ? "null" : cmd.name())
+          .append(context.command().name())
           .append(' ')
           .append(String.join(" ", args))
           .append("' in plugin ")

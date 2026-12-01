@@ -14,7 +14,7 @@ import org.bukkit.command.CommandSender;
 
 import com.lemonlightmc.zenith.commands.BukkitCommandResult;
 import com.lemonlightmc.zenith.commands.CommandAPI;
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandResult;
@@ -34,7 +34,7 @@ public class SpecialArguments {
    * @param args the arguments in the branch
    * @param type the branch behavior type
    */
-  public static record ArgumentBranch(List<Argument<?, ?, CommandSender>> args, ArgumentBranchType type) {
+  public static record ArgumentBranch(List<Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>> args, ArgumentBranchType type) {
   }
 
   /**
@@ -59,7 +59,7 @@ public class SpecialArguments {
   /**
    * Argument that groups alternative argument branches for parsing.
    */
-  public static class BranchArgument extends Argument<Boolean, BranchArgument, CommandSender> {
+  public static class BranchArgument extends Argument<Boolean, BranchArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     private final List<ArgumentBranch> branches;
 
@@ -109,7 +109,7 @@ public class SpecialArguments {
      * @return this argument
      */
     @SuppressWarnings("unchecked")
-    public BranchArgument branch(final Argument<?, ?, CommandSender>... args) {
+    public BranchArgument branch(final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>... args) {
       createBranch(args, ArgumentBranchType.LOOPING);
       return this;
     }
@@ -122,7 +122,7 @@ public class SpecialArguments {
      * @return this argument
      */
     @SuppressWarnings("unchecked")
-    public BranchArgument branch(final ArgumentBranchType type, final Argument<?, ?, CommandSender>... args) {
+    public BranchArgument branch(final ArgumentBranchType type, final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>... args) {
       createBranch(args, type);
       return this;
     }
@@ -134,7 +134,7 @@ public class SpecialArguments {
      * @return this argument
      */
     @SuppressWarnings("unchecked")
-    public BranchArgument loopingBranch(final Argument<?, ?, CommandSender>... args) {
+    public BranchArgument loopingBranch(final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>... args) {
       createBranch(args, ArgumentBranchType.LOOPING);
       return this;
     }
@@ -146,7 +146,7 @@ public class SpecialArguments {
      * @return this argument
      */
     @SuppressWarnings("unchecked")
-    public BranchArgument onceBranch(final Argument<?, ?, CommandSender>... args) {
+    public BranchArgument onceBranch(final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>... args) {
       createBranch(args, ArgumentBranchType.ONCE);
       return this;
     }
@@ -158,12 +158,12 @@ public class SpecialArguments {
      * @return this argument
      */
     @SuppressWarnings("unchecked")
-    public BranchArgument endBranch(final Argument<?, ?, CommandSender>... args) {
+    public BranchArgument endBranch(final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>... args) {
       createBranch(args, ArgumentBranchType.END);
       return this;
     }
 
-    private void createBranch(final Argument<?, ?, CommandSender>[] args, final ArgumentBranchType type) {
+    private void createBranch(final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>[] args, final ArgumentBranchType type) {
       if (args == null || args.length == 0 || args[0] == null) {
         throw new IllegalArgumentException("Supplied Arguments to Branch cant be empty");
       }
@@ -186,7 +186,7 @@ public class SpecialArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Boolean parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Boolean parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return null;
@@ -215,7 +215,7 @@ public class SpecialArguments {
    * Argument that parses and resolves a command invocation.
    */
   @SuppressWarnings("rawtypes")
-  public static class CommandArgument extends Argument<CommandResult, CommandArgument, CommandSender> {
+  public static class CommandArgument extends Argument<CommandResult, CommandArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new command argument.
@@ -254,7 +254,7 @@ public class SpecialArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public CommandResult<Command, CommandSender> parseArgument(final CommandContext<CommandSender> source,
+    public CommandResult<Command, CommandSender, BukkitCommandContext<CommandSender>> parseArgument(final BukkitCommandContext<CommandSender> source,
         final StringReader reader,
         final String key)
         throws CommandSyntaxException {
@@ -276,7 +276,7 @@ public class SpecialArguments {
   /**
    * Argument that matches a single literal token.
    */
-  public static class LiteralArgument extends Argument<String, LiteralArgument, CommandSender>
+  public static class LiteralArgument extends Argument<String, LiteralArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
     private final String literal;
@@ -368,7 +368,7 @@ public class SpecialArguments {
      * @throws CommandSyntaxException if the input does not match the literal
      */
     @Override
-    public String parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public String parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String value = reader.readString();
@@ -404,7 +404,7 @@ public class SpecialArguments {
   /**
    * Argument that matches one of several fixed literal tokens.
    */
-  public static class MultiLiteralArgument extends Argument<String, MultiLiteralArgument, CommandSender>
+  public static class MultiLiteralArgument extends Argument<String, MultiLiteralArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
     private final String[] literals;
@@ -486,7 +486,7 @@ public class SpecialArguments {
      * @throws CommandSyntaxException if the input does not match any literal
      */
     @Override
-    public String parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public String parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String value = reader.readString();
@@ -521,10 +521,10 @@ public class SpecialArguments {
   /**
    * Argument that matches a literal token from a dynamically supplied set.
    */
-  public static class DynamicMultiLiteralArgument extends Argument<String, DynamicMultiLiteralArgument, CommandSender>
+  public static class DynamicMultiLiteralArgument extends Argument<String, DynamicMultiLiteralArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
-    private final Function<CommandContext<CommandSender>, Collection<String>> literals;
+    private final Function<BukkitCommandContext<CommandSender>, Collection<String>> literals;
 
     /**
      * Creates a new dynamic multi-literal argument.
@@ -534,7 +534,7 @@ public class SpecialArguments {
      * @throws IllegalArgumentException if {@code literals} is {@code null}
      */
     public DynamicMultiLiteralArgument(final String nodeName,
-        final Function<CommandContext<CommandSender>, Collection<String>> literals) {
+        final Function<BukkitCommandContext<CommandSender>, Collection<String>> literals) {
       super(nodeName, String.class, ArgumentType.MULTI_LITERAL);
 
       if (literals == null) {
@@ -554,7 +554,7 @@ public class SpecialArguments {
      * @return a new dynamic multi-literal argument
      */
     public static DynamicMultiLiteralArgument of(final String nodeName,
-        final Function<CommandContext<CommandSender>, Collection<String>> literal) {
+        final Function<BukkitCommandContext<CommandSender>, Collection<String>> literal) {
       return new DynamicMultiLiteralArgument(nodeName, literal);
     }
 
@@ -573,7 +573,7 @@ public class SpecialArguments {
      *
      * @return the literal supplier function
      */
-    public Function<CommandContext<CommandSender>, Collection<String>> getLiteralsFunction() {
+    public Function<BukkitCommandContext<CommandSender>, Collection<String>> getLiteralsFunction() {
       return literals;
     }
 
@@ -588,7 +588,7 @@ public class SpecialArguments {
      *                                literal
      */
     @Override
-    public String parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public String parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String value = reader.readString();
@@ -624,7 +624,7 @@ public class SpecialArguments {
    * Argument that parses switch-style tokens from command input.
    */
   @SuppressWarnings("rawtypes")
-  public static class SwitchArgument extends Argument<List, SwitchArgument, CommandSender>
+  public static class SwitchArgument extends Argument<List, SwitchArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
     private final String[] switches;
@@ -712,7 +712,7 @@ public class SpecialArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public List<String> parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public List<String> parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final List<String> foundSwitches = new ArrayList<>();
@@ -761,7 +761,7 @@ public class SpecialArguments {
    * input.
    */
   @SuppressWarnings("rawtypes")
-  public static class FlagArgument extends Argument<HashMap, FlagArgument, CommandSender>
+  public static class FlagArgument extends Argument<HashMap, FlagArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
     private final String[] flags;
@@ -849,7 +849,7 @@ public class SpecialArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public HashMap<String, String> parseArgument(final CommandContext<CommandSender> source,
+    public HashMap<String, String> parseArgument(final BukkitCommandContext<CommandSender> source,
         final StringReader reader,
         final String key)
         throws CommandSyntaxException {
@@ -918,11 +918,11 @@ public class SpecialArguments {
    *
    * @param <T> the parsed value type
    */
-  public static class CustomArgument<T> extends Argument<T, CustomArgument<T>, CommandSender> {
+  public static class CustomArgument<T> extends Argument<T, CustomArgument<T>, CommandSender, BukkitCommandContext<CommandSender>> {
 
     @FunctionalInterface
     public interface Parser<T> {
-      T parse(CommandContext<CommandSender> source, StringReader reader, String key) throws CommandSyntaxException;
+      T parse(BukkitCommandContext<CommandSender> source, StringReader reader, String key) throws CommandSyntaxException;
     }
 
     private final Parser<T> parser;
@@ -974,7 +974,7 @@ public class SpecialArguments {
     }
 
     @Override
-    public T parseArgument(final CommandContext<CommandSender> source, final StringReader reader, final String key)
+    public T parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader, final String key)
         throws CommandSyntaxException {
       return parser.parse(source, reader, key);
     }

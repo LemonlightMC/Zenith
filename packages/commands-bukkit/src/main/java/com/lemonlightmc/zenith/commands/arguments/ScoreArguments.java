@@ -9,7 +9,7 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Team;
 
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
 import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
@@ -24,7 +24,7 @@ public class ScoreArguments {
   /**
    * Argument that resolves a scoreboard {@link Team} by name.
    */
-  public static class TeamArgument extends Argument<Team, TeamArgument, CommandSender> {
+  public static class TeamArgument extends Argument<Team, TeamArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new team argument.
@@ -57,7 +57,7 @@ public class ScoreArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Team parseArgument(final CommandContext<CommandSender> source, final StringReader reader, final String key)
+    public Team parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader, final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
       final Team team = Bukkit.getScoreboardManager().getMainScoreboard().getTeam(raw);
@@ -71,7 +71,7 @@ public class ScoreArguments {
   /**
    * Argument that resolves a scoreboard slot identifier.
    */
-  public static class ScoreboardSlotArgument extends Argument<ScoreboardSlot, ScoreboardSlotArgument, CommandSender> {
+  public static class ScoreboardSlotArgument extends Argument<ScoreboardSlot, ScoreboardSlotArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new scoreboard slot argument.
@@ -103,7 +103,7 @@ public class ScoreArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public ScoreboardSlot parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public ScoreboardSlot parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -118,7 +118,7 @@ public class ScoreArguments {
   /**
    * Argument that resolves a scoreboard objective by name or display slot.
    */
-  public static class ObjectiveArgument extends Argument<Objective, ObjectiveArgument, CommandSender> {
+  public static class ObjectiveArgument extends Argument<Objective, ObjectiveArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new objective argument.
@@ -152,7 +152,7 @@ public class ScoreArguments {
      *                                resolved
      */
     @Override
-    public Objective parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Objective parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String value = reader.readString();
@@ -177,7 +177,7 @@ public class ScoreArguments {
   /**
    * Argument that resolves a scoreboard criteria value.
    */
-  public static class CriteriaArgument extends Argument<Criteria, CriteriaArgument, CommandSender> {
+  public static class CriteriaArgument extends Argument<Criteria, CriteriaArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new criteria argument.
@@ -210,7 +210,7 @@ public class ScoreArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Criteria parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Criteria parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();

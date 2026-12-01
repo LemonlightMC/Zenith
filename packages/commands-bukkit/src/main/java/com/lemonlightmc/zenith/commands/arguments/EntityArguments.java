@@ -11,7 +11,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.profile.PlayerProfile;
 
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
 import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
@@ -24,7 +24,7 @@ public class EntityArguments {
   /**
    * Argument that resolves an exact online player by name.
    */
-  public static class PlayerArgument extends Argument<Player, PlayerArgument, CommandSender> {
+  public static class PlayerArgument extends Argument<Player, PlayerArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new player argument.
@@ -57,7 +57,7 @@ public class EntityArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Player parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Player parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -72,7 +72,7 @@ public class EntityArguments {
   /**
    * Argument that resolves the {@link PlayerProfile} of an exact online player.
    */
-  public static class PlayerProfileArgument extends Argument<PlayerProfile, PlayerProfileArgument, CommandSender> {
+  public static class PlayerProfileArgument extends Argument<PlayerProfile, PlayerProfileArgument, CommandSender, BukkitCommandContext<CommandSender>> {
     /**
      * Creates a new player profile argument.
      *
@@ -104,7 +104,7 @@ public class EntityArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public PlayerProfile parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public PlayerProfile parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -121,7 +121,7 @@ public class EntityArguments {
    * selector.
    */
   @SuppressWarnings("rawtypes")
-  public static class EntitySelectorArgument extends Argument<List, EntitySelectorArgument, CommandSender> {
+  public static class EntitySelectorArgument extends Argument<List, EntitySelectorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new entity selector argument.
@@ -154,7 +154,7 @@ public class EntityArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public List<Entity> parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public List<Entity> parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String str = reader.readString();
@@ -175,7 +175,7 @@ public class EntityArguments {
    * entity selector that targets players.
    */
   @SuppressWarnings("rawtypes")
-  public static class PlayerSelectorArgument extends Argument<List, PlayerSelectorArgument, CommandSender> {
+  public static class PlayerSelectorArgument extends Argument<List, PlayerSelectorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new player selector argument.
@@ -203,7 +203,7 @@ public class EntityArguments {
     }
 
     @Override
-    public List<Player> parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public List<Player> parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key) throws CommandSyntaxException {
       final String raw = reader.readString();
       final Player exact = Bukkit.getPlayerExact(raw);
@@ -242,7 +242,7 @@ public class EntityArguments {
   /**
    * Argument that resolves an offline player by name or UUID.
    */
-  public static class OfflinePlayerArgument extends Argument<OfflinePlayer, OfflinePlayerArgument, CommandSender> {
+  public static class OfflinePlayerArgument extends Argument<OfflinePlayer, OfflinePlayerArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new offline player argument.
@@ -266,7 +266,7 @@ public class EntityArguments {
     }
 
     @Override
-    public OfflinePlayer parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public OfflinePlayer parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key) throws CommandSyntaxException {
       final String raw = reader.readString();
       try {

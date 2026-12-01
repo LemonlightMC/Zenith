@@ -11,7 +11,7 @@ import com.lemonlightmc.zenith.additive.math.ranges.DoubleRange;
 import com.lemonlightmc.zenith.additive.math.ranges.FloatRange;
 import com.lemonlightmc.zenith.additive.math.ranges.IntegerRange;
 import com.lemonlightmc.zenith.additive.math.ranges.LongRange;
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
 import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
@@ -34,7 +34,7 @@ public class NumberArguments {
   /**
    * Argument that parses boolean values.
    */
-  public static class BoolArgument extends Argument<Boolean, BoolArgument, CommandSender> {
+  public static class BoolArgument extends Argument<Boolean, BoolArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new boolean argument.
@@ -66,7 +66,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Boolean parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Boolean parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       reader.point();
@@ -86,7 +86,7 @@ public class NumberArguments {
   /**
    * Argument that parses integer values within an optional range.
    */
-  public static class IntegerArgument extends Argument<Integer, IntegerArgument, CommandSender> {
+  public static class IntegerArgument extends Argument<Integer, IntegerArgument, CommandSender, BukkitCommandContext<CommandSender>> {
     private final IntegerRange range;
 
     /**
@@ -140,7 +140,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails or the value is out of range
      */
     @Override
-    public Integer parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Integer parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final int value = reader.readInt();
@@ -176,7 +176,7 @@ public class NumberArguments {
   /**
    * Argument that parses long values within an optional range.
    */
-  public static class LongArgument extends Argument<Long, LongArgument, CommandSender> {
+  public static class LongArgument extends Argument<Long, LongArgument, CommandSender, BukkitCommandContext<CommandSender>> {
     private final LongRange range;
 
     /**
@@ -230,7 +230,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails or the value is out of range
      */
     @Override
-    public Long parseArgument(final CommandContext<CommandSender> source, final StringReader reader, final String key)
+    public Long parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader, final String key)
         throws CommandSyntaxException {
       final long value = reader.readLong();
       if (range.isLower(value)) {
@@ -265,7 +265,7 @@ public class NumberArguments {
   /**
    * Argument that parses float values within an optional range.
    */
-  public static class FloatArgument extends Argument<Float, FloatArgument, CommandSender> {
+  public static class FloatArgument extends Argument<Float, FloatArgument, CommandSender, BukkitCommandContext<CommandSender>> {
     private final FloatRange range;
 
     /**
@@ -319,7 +319,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails or the value is out of range
      */
     @Override
-    public Float parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Float parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final float value = reader.readFloat();
@@ -355,7 +355,7 @@ public class NumberArguments {
   /**
    * Argument that parses double values within an optional range.
    */
-  public static class DoubleArgument extends Argument<Double, DoubleArgument, CommandSender> {
+  public static class DoubleArgument extends Argument<Double, DoubleArgument, CommandSender, BukkitCommandContext<CommandSender>> {
     private final DoubleRange range;
 
     /**
@@ -409,7 +409,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails or the value is out of range
      */
     @Override
-    public Double parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Double parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final double value = reader.readDouble();
@@ -445,7 +445,7 @@ public class NumberArguments {
   /**
    * Argument that parses an {@link IntegerRange}.
    */
-  public static class IntegerRangeArgument extends Argument<IntegerRange, IntegerRangeArgument, CommandSender> {
+  public static class IntegerRangeArgument extends Argument<IntegerRange, IntegerRangeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new integer range argument.
@@ -488,7 +488,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public IntegerRange parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public IntegerRange parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return IntegerRange.from(reader.readRange());
@@ -498,7 +498,7 @@ public class NumberArguments {
   /**
    * Argument that parses a {@link LongRange}.
    */
-  public static class LongRangeArgument extends Argument<LongRange, LongRangeArgument, CommandSender> {
+  public static class LongRangeArgument extends Argument<LongRange, LongRangeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new long range argument.
@@ -541,7 +541,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public LongRange parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public LongRange parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return LongRange.from(reader.readRange());
@@ -551,7 +551,7 @@ public class NumberArguments {
   /**
    * Argument that parses a {@link FloatRange}.
    */
-  public static class FloatRangeArgument extends Argument<FloatRange, FloatRangeArgument, CommandSender> {
+  public static class FloatRangeArgument extends Argument<FloatRange, FloatRangeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new float range argument.
@@ -594,7 +594,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public FloatRange parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public FloatRange parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return FloatRange.from(reader.readRange());
@@ -604,7 +604,7 @@ public class NumberArguments {
   /**
    * Argument that parses a {@link DoubleRange}.
    */
-  public static class DoubleRangeArgument extends Argument<DoubleRange, DoubleRangeArgument, CommandSender> {
+  public static class DoubleRangeArgument extends Argument<DoubleRange, DoubleRangeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new double range argument.
@@ -647,7 +647,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public DoubleRange parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public DoubleRange parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return DoubleRange.from(reader.readRange());
@@ -657,7 +657,7 @@ public class NumberArguments {
   /**
    * Argument that parses a {@link Location} value.
    */
-  public static class LocationArgument extends Argument<Location, LocationArgument, CommandSender> {
+  public static class LocationArgument extends Argument<Location, LocationArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Maximum absolute coordinate value accepted by this argument. */
     public static final int MAX_COORDINATE = 30_000_000;
@@ -745,14 +745,19 @@ public class NumberArguments {
      *                                bounds
      */
     @Override
-    public Location parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Location parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
-      final double x = centerPos(reader.readDouble(), centered);
+      final org.bukkit.Location base = source.location();
+      final double baseX = base == null ? 0D : base.getX();
+      final double baseY = base == null ? 0D : base.getY();
+      final double baseZ = base == null ? 0D : base.getZ();
+
+      final double x = readCoordinate(reader, baseX, centered);
       reader.skipWhitespace();
-      final double y = centerPos(reader.readDouble(), false);
+      final double y = readCoordinate(reader, baseY, false);
       reader.skipWhitespace();
-      final double z = centerPos(reader.readDouble(), centered);
+      final double z = readCoordinate(reader, baseZ, centered);
       if (x > MAX_COORDINATE || x < -MAX_COORDINATE) {
         throw OUTOFBOUNDS_LOCATION.createWithContext(reader, x);
       }
@@ -762,8 +767,20 @@ public class NumberArguments {
       if (z > MAX_COORDINATE || z < -MAX_COORDINATE) {
         throw OUTOFBOUNDS_LOCATION.createWithContext(reader, z);
       }
-      final org.bukkit.Location base = source.location();
       return new Location(base == null ? null : base.getWorld(), x, y, z);
+    }
+
+    private double readCoordinate(final StringReader reader, final double base, final boolean center)
+        throws CommandSyntaxException {
+      if (reader.canRead() && reader.peek() == '~') {
+        reader.skip();
+        if (!reader.canRead() || Character.isWhitespace(reader.peek())) {
+          return centerPos(base, center);
+        }
+        final double offset = reader.readDouble();
+        return centerPos(base + offset, center);
+      }
+      return centerPos(reader.readDouble(), center);
     }
 
     @Override
@@ -790,7 +807,7 @@ public class NumberArguments {
   /**
    * Argument that parses a single {@link Axis} value.
    */
-  public static class AxisArgument extends Argument<Axis, AxisArgument, CommandSender> {
+  public static class AxisArgument extends Argument<Axis, AxisArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new axis argument.
@@ -822,7 +839,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Axis parseArgument(final CommandContext<CommandSender> source, final StringReader reader, final String key)
+    public Axis parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader, final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
       try {
@@ -837,7 +854,7 @@ public class NumberArguments {
    * Argument that parses multiple {@link Axis} values into an {@link EnumSet}.
    */
   @SuppressWarnings("rawtypes")
-  public static class MultiAxisArgument extends Argument<EnumSet, MultiAxisArgument, CommandSender> {
+  public static class MultiAxisArgument extends Argument<EnumSet, MultiAxisArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new multi-axis argument.
@@ -869,7 +886,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public EnumSet<Axis> parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public EnumSet<Axis> parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String value = reader.readString();
@@ -892,7 +909,7 @@ public class NumberArguments {
   /**
    * Argument that parses a {@link Rotation} value.
    */
-  public static class RotationArgument extends Argument<Rotation, RotationArgument, CommandSender> {
+  public static class RotationArgument extends Argument<Rotation, RotationArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new rotation argument.
@@ -924,7 +941,7 @@ public class NumberArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Rotation parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Rotation parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final double yaw = reader.readDouble();

@@ -21,7 +21,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 
 import com.lemonlightmc.zenith.additive.math.NumberConversions;
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.arguments.MiscArguments.TimeArgument;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
@@ -37,7 +37,7 @@ public class RegistryArguments {
   /**
    * Argument that resolves a {@link Biome} from the biome registry.
    */
-  public static class BiomeArgument extends Argument<Biome, BiomeArgument, CommandSender> {
+  public static class BiomeArgument extends Argument<Biome, BiomeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available biomes. */
     public static final String[] NAMES = _mapRegistry(Registry.BIOME);
@@ -72,7 +72,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Biome parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Biome parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return resolveRegistry(Registry.BIOME, reader, this);
@@ -82,7 +82,7 @@ public class RegistryArguments {
   /**
    * Argument that resolves a {@link Sound} from the sound registry.
    */
-  public static class SoundArgument extends Argument<Sound, SoundArgument, CommandSender> {
+  public static class SoundArgument extends Argument<Sound, SoundArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available sounds. */
     public static final String[] NAMES = _mapRegistry(Registry.SOUNDS);
@@ -117,7 +117,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Sound parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Sound parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return resolveRegistry(Registry.SOUNDS, reader, this);
@@ -128,7 +128,7 @@ public class RegistryArguments {
    * Argument that resolves a particle type and wraps it in {@link ParticleData}.
    */
   @SuppressWarnings("rawtypes")
-  public static class ParticleArgument extends Argument<ParticleData, ParticleArgument, CommandSender> {
+  public static class ParticleArgument extends Argument<ParticleData, ParticleArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available particle types. */
     public static final String[] NAMES = _mapRegistry(Registry.PARTICLE_TYPE);
@@ -163,7 +163,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public ParticleData<?> parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public ParticleData<?> parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return new ParticleData<>(resolveRegistry(Registry.PARTICLE_TYPE, reader, this), null);
@@ -178,7 +178,7 @@ public class RegistryArguments {
    * Duration supports multi-unit values like {@code 1m30s4t}; amplifier is 0-255.
    * </p>
    */
-  public static class PotionEffectArgument extends Argument<PotionEffect, PotionEffectArgument, CommandSender> {
+  public static class PotionEffectArgument extends Argument<PotionEffect, PotionEffectArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available potion effect types. */
     public static final String[] NAMES = _mapRegistry(Registry.EFFECT);
@@ -213,7 +213,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public PotionEffect parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public PotionEffect parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String rawType = reader.readString();
@@ -294,7 +294,7 @@ public class RegistryArguments {
   /**
    * Argument that resolves an {@link Enchantment} from the enchantment registry.
    */
-  public static class EnchantmentArgument extends Argument<Enchantment, EnchantmentArgument, CommandSender> {
+  public static class EnchantmentArgument extends Argument<Enchantment, EnchantmentArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available enchantments. */
     public static final String[] NAMES = _mapRegistry(Registry.ENCHANTMENT);
@@ -329,7 +329,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Enchantment parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Enchantment parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return resolveRegistry(Registry.ENCHANTMENT, reader, this);
@@ -339,7 +339,7 @@ public class RegistryArguments {
   /**
    * Argument that resolves an {@link Advancement} by key.
    */
-  public static class AdvancementArgument extends Argument<Advancement, AdvancementArgument, CommandSender> {
+  public static class AdvancementArgument extends Argument<Advancement, AdvancementArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available advancements. */
     @SuppressWarnings("deprecation")
@@ -375,7 +375,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Advancement parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Advancement parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -400,7 +400,7 @@ public class RegistryArguments {
    * {@code material amount}, and {@code namespace:material amount}.
    * </p>
    */
-  public static class ItemStackArgument extends Argument<ItemStack, ItemStackArgument, CommandSender> {
+  public static class ItemStackArgument extends Argument<ItemStack, ItemStackArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available item materials. */
     public static final String[] NAMES = _mapRegistry(Registry.ITEM);
@@ -435,7 +435,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public ItemStack parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public ItemStack parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = readResourceToken(reader);
@@ -526,7 +526,7 @@ public class RegistryArguments {
   /**
    * Argument that resolves a {@link Material} by name.
    */
-  public static class MaterialArgument extends Argument<Material, MaterialArgument, CommandSender> {
+  public static class MaterialArgument extends Argument<Material, MaterialArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available materials. */
     public static final String[] NAMES = _mapRegistry(Registry.MATERIAL);
@@ -561,7 +561,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Material parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Material parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -582,7 +582,7 @@ public class RegistryArguments {
   /**
    * Argument that resolves a {@link Structure} from the structure registry.
    */
-  public static class StructureArgument extends Argument<Structure, StructureArgument, CommandSender> {
+  public static class StructureArgument extends Argument<Structure, StructureArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available structures. */
     public static final String[] NAMES = _mapRegistry(Registry.STRUCTURE);
@@ -617,7 +617,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Structure parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Structure parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return resolveRegistry(Registry.STRUCTURE, reader, this);
@@ -627,7 +627,7 @@ public class RegistryArguments {
   /**
    * Argument that resolves an {@link Attribute} from the attribute registry.
    */
-  public static class AttributeArgument extends Argument<Attribute, AttributeArgument, CommandSender> {
+  public static class AttributeArgument extends Argument<Attribute, AttributeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available attributes. */
     public static final String[] NAMES = _mapRegistry(Registry.ATTRIBUTE);
@@ -662,7 +662,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Attribute parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Attribute parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return resolveRegistry(Registry.ATTRIBUTE, reader, this);
@@ -673,7 +673,7 @@ public class RegistryArguments {
    * Argument that resolves a {@link StructureType} from the structure type
    * registry.
    */
-  public static class StructureTypeArgument extends Argument<StructureType, StructureTypeArgument, CommandSender> {
+  public static class StructureTypeArgument extends Argument<StructureType, StructureTypeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available structure types. */
     public static final String[] NAMES = _mapRegistry(Registry.STRUCTURE_TYPE);
@@ -708,7 +708,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public StructureType parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public StructureType parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return resolveRegistry(Registry.STRUCTURE_TYPE, reader, this);
@@ -718,7 +718,7 @@ public class RegistryArguments {
   /**
    * Argument that resolves an {@link EntityType} by name.
    */
-  public static class EntityTypeArgument extends Argument<EntityType, EntityTypeArgument, CommandSender> {
+  public static class EntityTypeArgument extends Argument<EntityType, EntityTypeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available entity types. */
     public static final String[] NAMES = _mapRegistry(Registry.ENTITY_TYPE);
@@ -753,7 +753,7 @@ public class RegistryArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public EntityType parseArgument(final CommandContext<CommandSender> source,
+    public EntityType parseArgument(final BukkitCommandContext<CommandSender> source,
         final StringReader reader,
         final String key)
         throws CommandSyntaxException {
@@ -774,7 +774,7 @@ public class RegistryArguments {
   }
 
   private static <T extends Keyed> T resolveRegistry(final Registry<T> registry, final StringReader reader,
-      final Argument<?, ?, CommandSender> arg) throws CommandSyntaxException {
+      final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>> arg) throws CommandSyntaxException {
     final String raw = reader.readString();
     final NamespacedKey key = NamespacedKey.fromString(raw.toLowerCase(java.util.Locale.ROOT));
     if (key == null) {

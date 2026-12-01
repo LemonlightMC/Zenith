@@ -19,7 +19,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.loot.LootTable;
 import org.bukkit.util.Vector;
 
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
 import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
@@ -35,7 +35,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a Bukkit {@link World} by name.
    */
-  public static class WorldArgument extends Argument<World, WorldArgument, CommandSender> {
+  public static class WorldArgument extends Argument<World, WorldArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for currently loaded worlds. */
     public static final String[] NAMES = Bukkit.getWorlds().stream().map((final World w) -> {
@@ -72,7 +72,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public World parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public World parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -96,7 +96,7 @@ public class MiscArguments {
    * ({@code y}).
    * </p>
    */
-  public static class TimeArgument extends Argument<Duration, TimeArgument, CommandSender> {
+  public static class TimeArgument extends Argument<Duration, TimeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new time argument.
@@ -128,7 +128,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Duration parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Duration parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -221,7 +221,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a {@link NamespacedKey} from string input.
    */
-  public static class NamespacedKeyArgument extends Argument<NamespacedKey, NamespacedKeyArgument, CommandSender> {
+  public static class NamespacedKeyArgument extends Argument<NamespacedKey, NamespacedKeyArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new namespaced key argument.
@@ -252,7 +252,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public NamespacedKey parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public NamespacedKey parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = readBlockDataToken(reader);
@@ -267,7 +267,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a {@link BlockState} from block data input.
    */
-  public static class BlockStateArgument extends Argument<BlockState, BlockStateArgument, CommandSender> {
+  public static class BlockStateArgument extends Argument<BlockState, BlockStateArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new block state argument.
@@ -298,7 +298,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public BlockState parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public BlockState parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = readBlockDataToken(reader);
@@ -313,7 +313,7 @@ public class MiscArguments {
   /**
    * Argument that resolves {@link BlockData} from string input.
    */
-  public static class BlockDataArgument extends Argument<BlockData, BlockDataArgument, CommandSender> {
+  public static class BlockDataArgument extends Argument<BlockData, BlockDataArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new block data argument.
@@ -344,7 +344,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public BlockData parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public BlockData parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = readBlockDataToken(reader);
@@ -374,7 +374,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a {@link LootTable} by namespaced key.
    */
-  public static class LootTableArgument extends Argument<LootTable, LootTableArgument, CommandSender> {
+  public static class LootTableArgument extends Argument<LootTable, LootTableArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new loot table argument.
@@ -408,7 +408,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public LootTable parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public LootTable parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = readBlockDataToken(reader);
@@ -427,7 +427,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a crafting recipe by namespaced key.
    */
-  public static class RecipeArgument extends Argument<org.bukkit.inventory.Recipe, RecipeArgument, CommandSender> {
+  public static class RecipeArgument extends Argument<org.bukkit.inventory.Recipe, RecipeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new recipe argument.
@@ -455,7 +455,7 @@ public class MiscArguments {
     }
 
     @Override
-    public org.bukkit.inventory.Recipe parseArgument(final CommandContext<CommandSender> source,
+    public org.bukkit.inventory.Recipe parseArgument(final BukkitCommandContext<CommandSender> source,
         final StringReader reader, final String key) throws CommandSyntaxException {
       final String raw = readBlockDataToken(reader);
       final NamespacedKey namespacedKey = NamespacedKey.fromString(raw);
@@ -473,7 +473,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a world {@link Environment} by name.
    */
-  public static class EnvironmentArgument extends Argument<Environment, EnvironmentArgument, CommandSender> {
+  public static class EnvironmentArgument extends Argument<Environment, EnvironmentArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available environments. */
     public static final String[] NAMES = _mapArray(Environment.values());
@@ -508,7 +508,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public Environment parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Environment parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -524,7 +524,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a {@link GameMode} by name.
    */
-  public static class GameModeArgument extends Argument<GameMode, GameModeArgument, CommandSender> {
+  public static class GameModeArgument extends Argument<GameMode, GameModeArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available game modes. */
     public static final String[] NAMES = _mapArray(GameMode.values());
@@ -559,7 +559,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public GameMode parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public GameMode parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -575,7 +575,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a {@link LookAnchor} by name.
    */
-  public static class LookAnchorArgument extends Argument<LookAnchor, LookAnchorArgument, CommandSender> {
+  public static class LookAnchorArgument extends Argument<LookAnchor, LookAnchorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available look anchors. */
     public static final String[] NAMES = _mapArray(LookAnchor.values());
@@ -610,7 +610,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public LookAnchor parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public LookAnchor parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
@@ -626,7 +626,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a {@link MathOperation} by name.
    */
-  public static class MathOperationArgument extends Argument<MathOperation, MathOperationArgument, CommandSender> {
+  public static class MathOperationArgument extends Argument<MathOperation, MathOperationArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /** Suggestion names for available math operations. */
     public static final String[] NAMES = _mapArray(MathOperation.values());
@@ -661,7 +661,7 @@ public class MiscArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public MathOperation parseArgument(final CommandContext<CommandSender> source,
+    public MathOperation parseArgument(final BukkitCommandContext<CommandSender> source,
         final StringReader reader,
         final String key)
         throws CommandSyntaxException {
@@ -681,7 +681,7 @@ public class MiscArguments {
    * Supported formats: {@code #RRGGBB}, {@code RRGGBB}, and {@code r,g,b}.
    * </p>
    */
-  public static class ColorArgument extends Argument<Color, ColorArgument, CommandSender> {
+  public static class ColorArgument extends Argument<Color, ColorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new color argument.
@@ -699,7 +699,7 @@ public class MiscArguments {
     }
 
     @Override
-    public Color parseArgument(final CommandContext<CommandSender> source, final StringReader reader, final String key)
+    public Color parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader, final String key)
         throws CommandSyntaxException {
       final String raw = reader.readString();
       final Color color = parseColor(raw);
@@ -753,7 +753,7 @@ public class MiscArguments {
    * Supported format: {@code x y z}.
    * </p>
    */
-  public static class VectorArgument extends Argument<Vector, VectorArgument, CommandSender> {
+  public static class VectorArgument extends Argument<Vector, VectorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new vector argument.
@@ -771,7 +771,7 @@ public class MiscArguments {
     }
 
     @Override
-    public Vector parseArgument(final CommandContext<CommandSender> source, final StringReader reader, final String key)
+    public Vector parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader, final String key)
         throws CommandSyntaxException {
       final double x = readVectorComponent(reader);
       skipComponentSeparator(reader);
@@ -823,7 +823,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a {@link SoundCategory} by name.
    */
-  public static class SoundCategoryArgument extends Argument<SoundCategory, SoundCategoryArgument, CommandSender> {
+  public static class SoundCategoryArgument extends Argument<SoundCategory, SoundCategoryArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     public SoundCategoryArgument(final String name) {
       super(name, SoundCategory.class, ArgumentType.SOUND_CATEGORY);
@@ -836,7 +836,7 @@ public class MiscArguments {
     }
 
     @Override
-    public SoundCategory parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public SoundCategory parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key) throws CommandSyntaxException {
       final String raw = reader.readString();
       for (final SoundCategory category : SoundCategory.values()) {
@@ -851,7 +851,7 @@ public class MiscArguments {
   /**
    * Argument that resolves a {@link Difficulty} by name.
    */
-  public static class DifficultyArgument extends Argument<Difficulty, DifficultyArgument, CommandSender> {
+  public static class DifficultyArgument extends Argument<Difficulty, DifficultyArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     public DifficultyArgument(final String name) {
       super(name, Difficulty.class, ArgumentType.DIFFICULTY);
@@ -864,7 +864,7 @@ public class MiscArguments {
     }
 
     @Override
-    public Difficulty parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public Difficulty parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key) throws CommandSyntaxException {
       final String raw = reader.readString();
       for (final Difficulty difficulty : Difficulty.values()) {

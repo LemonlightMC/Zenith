@@ -6,7 +6,7 @@ import java.util.function.Function;
 
 import org.bukkit.command.CommandSender;
 
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
 import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
@@ -29,7 +29,7 @@ public class EnumArguments {
    *
    * @param <E> the enum type
    */
-  public static class EnumArgument<E extends Enum<E>> extends Argument<E, EnumArgument<E>, CommandSender> {
+  public static class EnumArgument<E extends Enum<E>> extends Argument<E, EnumArgument<E>, CommandSender, BukkitCommandContext<CommandSender>> {
     private final Class<E> enumClass;
     private final Function<E, String> mapper;
     private final boolean caseInsensitive;
@@ -83,7 +83,7 @@ public class EnumArguments {
     }
 
     @Override
-    public E parseArgument(final CommandContext<CommandSender> source, final StringReader reader, final String key)
+    public E parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader, final String key)
         throws CommandSyntaxException {
       final String value = reader.readString();
       for (final E constant : enumClass.getEnumConstants()) {

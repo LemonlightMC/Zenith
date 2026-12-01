@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 import org.bukkit.command.CommandSender;
 
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
 import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
@@ -24,7 +24,7 @@ public class CollectionsArguments {
   private static final CommandSyntaxExceptionContainer DUPLICATE_ARGUMENTS = new CommandSyntaxExceptionContainer(
       "Duplicate arguments are not allowed");
   private static final CommandSyntaxExceptionContainer INVALID_ENTRY = new CommandSyntaxExceptionContainer(
-      (value) -> "Item '" + value + "'' is not allowed in list");
+      (value) -> "Item '" + value + "' is not allowed in list");
 
   /**
    * Base argument type for list-based command arguments.
@@ -32,7 +32,7 @@ public class CollectionsArguments {
    * @param <I> the concrete argument type
    */
   @SuppressWarnings("rawtypes")
-  public static abstract class ListArgument<I extends ListArgument<I>> extends Argument<List, I, CommandSender> {
+  public static abstract class ListArgument<I extends ListArgument<I>> extends Argument<List, I, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new list argument.
@@ -112,7 +112,7 @@ public class CollectionsArguments {
     }
 
     @Override
-    public List<T> parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public List<T> parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final List<String> keys = parseKeys(reader);
@@ -233,7 +233,7 @@ public class CollectionsArguments {
     }
 
     @Override
-    public List<T> parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public List<T> parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final List<String> keys = parseKeys(reader);

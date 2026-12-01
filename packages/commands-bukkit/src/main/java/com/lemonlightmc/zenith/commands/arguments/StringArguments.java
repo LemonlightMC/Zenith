@@ -5,7 +5,7 @@ import java.util.Locale;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
 import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
@@ -34,7 +34,7 @@ public class StringArguments {
   /**
    * Argument that parses string values using a configurable {@link StringType}.
    */
-  public static class StringArgument extends Argument<String, StringArgument, CommandSender> {
+  public static class StringArgument extends Argument<String, StringArgument, CommandSender, BukkitCommandContext<CommandSender>> {
     private final StringType type;
 
     /**
@@ -111,7 +111,7 @@ public class StringArguments {
     }
 
     @Override
-    public String parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public String parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       if (type == StringType.GREEDY_PHRASE) {
@@ -170,7 +170,7 @@ public class StringArguments {
   /**
    * Argument that parses a text string value.
    */
-  public static class TextArgument extends Argument<String, TextArgument, CommandSender> {
+  public static class TextArgument extends Argument<String, TextArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new text argument.
@@ -201,7 +201,7 @@ public class StringArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public String parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public String parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       return reader.readString();
@@ -211,7 +211,7 @@ public class StringArguments {
   /**
    * Argument that consumes the remainder of the input as a string.
    */
-  public static class GreedyStringArgument extends Argument<String, GreedyStringArgument, CommandSender> {
+  public static class GreedyStringArgument extends Argument<String, GreedyStringArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new greedy string argument.
@@ -242,7 +242,7 @@ public class StringArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public String parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public String parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String text = reader.getRemaining();
@@ -254,7 +254,7 @@ public class StringArguments {
   /**
    * Argument that parses a Bukkit {@link ChatColor} value.
    */
-  public static class ChatColorArgument extends Argument<ChatColor, ChatColorArgument, CommandSender> {
+  public static class ChatColorArgument extends Argument<ChatColor, ChatColorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new chat color argument.
@@ -290,7 +290,7 @@ public class StringArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public ChatColor parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public ChatColor parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String raw = reader.readUnquotedString();
@@ -305,7 +305,7 @@ public class StringArguments {
   /**
    * Argument that consumes the remainder of the input as chat text.
    */
-  public static class ChatArgument extends Argument<String, ChatArgument, CommandSender> {
+  public static class ChatArgument extends Argument<String, ChatArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new chat argument.
@@ -336,7 +336,7 @@ public class StringArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public String parseArgument(final CommandContext<CommandSender> source, final StringReader reader,
+    public String parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
         final String key)
         throws CommandSyntaxException {
       final String text = reader.getRemaining();

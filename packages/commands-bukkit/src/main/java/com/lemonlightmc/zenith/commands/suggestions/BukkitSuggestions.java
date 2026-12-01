@@ -9,19 +9,21 @@ import java.util.function.Supplier;
 
 import org.bukkit.command.CommandSender;
 
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 
 /**
- * Bukkit-specific helpers and base implementation for command suggestion providers.
+ * Bukkit-specific helpers and base implementation for command suggestion
+ * providers.
  */
-public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
+public abstract class BukkitSuggestions implements Suggestions<CommandSender, BukkitCommandContext> {
 
   /**
    * Creates a suggestion provider that returns no suggestions.
    *
    * @return an empty suggestion provider
    */
-  public static Suggestions<CommandSender> empty() {
+  public static Suggestions<CommandSender, BukkitCommandContext> empty() {
     return info -> List.of();
   }
 
@@ -31,7 +33,7 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
    * @param strings the suggestion values
    * @return a suggestion provider returning the given values
    */
-  public static Suggestions<CommandSender> from(final String... strings) {
+  public static Suggestions<CommandSender, BukkitCommandContext> from(final String... strings) {
     return info -> List.of(strings);
   }
 
@@ -41,18 +43,19 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
    * @param strings the suggestion values
    * @return a suggestion provider returning the given values
    */
-  public static Suggestions<CommandSender> from(final Collection<String> strings) {
+  public static Suggestions<CommandSender, BukkitCommandContext> from(final Collection<String> strings) {
     return info -> List.copyOf(strings);
   }
 
   /**
-   * Creates a suggestion provider from a function that computes suggestions from suggestion info.
+   * Creates a suggestion provider from a function that computes suggestions from
+   * suggestion info.
    *
    * @param suggestions the suggestion function
    * @return a suggestion provider backed by the function
    */
-  public static Suggestions<CommandSender> from(
-      final Function<SuggestionInfo<CommandSender>, Collection<String>> suggestions) {
+  public static Suggestions<CommandSender, BukkitCommandContext> from(
+      final Function<SuggestionInfo<CommandSender, BukkitCommandContext>, Collection<String>> suggestions) {
     return info -> List.copyOf(suggestions.apply(info));
   }
 
@@ -62,7 +65,7 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
    * @param suggestions the suggestion supplier
    * @return a suggestion provider backed by the supplier
    */
-  public static Suggestions<CommandSender> from(
+  public static Suggestions<CommandSender, BukkitCommandContext> from(
       final Supplier<Collection<String>> suggestions) {
     return info -> List.copyOf(suggestions.get());
   }
@@ -73,18 +76,19 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
    * @param suggestions the suggestion provider
    * @return the same suggestion provider
    */
-  public static Suggestions<CommandSender> from(
-      final Suggestions<CommandSender> suggestions) {
+  public static Suggestions<CommandSender, BukkitCommandContext> from(
+      final Suggestions<CommandSender, BukkitCommandContext> suggestions) {
     return suggestions;
   }
 
   /**
-   * Creates a suggestion provider from an asynchronous future of suggestion values.
+   * Creates a suggestion provider from an asynchronous future of suggestion
+   * values.
    *
    * @param suggestions the future providing suggestion values
    * @return a suggestion provider backed by the future
    */
-  public static Suggestions<CommandSender> fromAsync(
+  public static Suggestions<CommandSender, BukkitCommandContext> fromAsync(
       final CompletableFuture<Collection<String>> suggestions) {
     return (info) -> {
       try {
@@ -96,13 +100,14 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
   }
 
   /**
-   * Creates a suggestion provider from an asynchronous function of suggestion values.
+   * Creates a suggestion provider from an asynchronous function of suggestion
+   * values.
    *
    * @param suggestions the function providing a future of suggestion values
    * @return a suggestion provider backed by the asynchronous function
    */
-  public static Suggestions<CommandSender> fromAsync(
-      final Function<SuggestionInfo<CommandSender>, CompletableFuture<Collection<String>>> suggestions) {
+  public static Suggestions<CommandSender, BukkitCommandContext> fromAsync(
+      final Function<SuggestionInfo<CommandSender, BukkitCommandContext>, CompletableFuture<Collection<String>>> suggestions) {
     return (info) -> {
       try {
         return List.copyOf(suggestions.apply(info).get());
@@ -116,27 +121,31 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
    * Creates a suggestion provider from a single suggestion provider instance.
    *
    * @param provider the suggestion provider
-   * @return a wrapped suggestion provider, or {@code null} if the provider is {@code null}
+   * @return a wrapped suggestion provider, or {@code null} if the provider is
+   *         {@code null}
    */
-  public static Suggestions<CommandSender> fromProvider(
-      final SuggestionProvider<CommandSender> provider) {
+  public static Suggestions<CommandSender, BukkitCommandContext> fromProvider(
+      final SuggestionProvider<CommandSender, BukkitCommandContext> provider) {
     return provider == null ? null : info -> provider.getSuggestions(info);
   }
 
   /**
-   * Creates a suggestion provider that aggregates suggestions from multiple providers.
+   * Creates a suggestion provider that aggregates suggestions from multiple
+   * providers.
    *
    * @param providers the suggestion providers to aggregate
-   * @return an aggregated suggestion provider, or {@code null} if no providers are supplied
+   * @return an aggregated suggestion provider, or {@code null} if no providers
+   *         are supplied
    */
   @SuppressWarnings("unchecked")
-  public static Suggestions<CommandSender> fromProvider(final SuggestionProvider<CommandSender>... providers) {
+  public static Suggestions<CommandSender, BukkitCommandContext> fromProvider(
+      final SuggestionProvider<CommandSender, BukkitCommandContext>... providers) {
     if (providers == null || providers.length == 0) {
       return null;
     }
     return info -> {
       final List<String> list = new ArrayList<>();
-      for (final SuggestionProvider<CommandSender> provider : providers) {
+      for (final SuggestionProvider<CommandSender, BukkitCommandContext> provider : providers) {
         list.addAll(provider.getSuggestions(info));
       }
       return list;
@@ -144,18 +153,21 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
   }
 
   /**
-   * Creates a suggestion provider that aggregates suggestions from a collection of providers.
+   * Creates a suggestion provider that aggregates suggestions from a collection
+   * of providers.
    *
    * @param providers the suggestion providers to aggregate
-   * @return an aggregated suggestion provider, or {@code null} if no providers are supplied
+   * @return an aggregated suggestion provider, or {@code null} if no providers
+   *         are supplied
    */
-  public static Suggestions<CommandSender> fromProvider(final Collection<SuggestionProvider<CommandSender>> providers) {
+  public static Suggestions<CommandSender, BukkitCommandContext> fromProvider(
+      final Collection<SuggestionProvider<CommandSender, BukkitCommandContext>> providers) {
     if (providers == null || providers.isEmpty()) {
       return null;
     }
     return info -> {
       final List<String> list = new ArrayList<>();
-      for (final SuggestionProvider<CommandSender> provider : providers) {
+      for (final SuggestionProvider<CommandSender, BukkitCommandContext> provider : providers) {
         list.addAll(provider.getSuggestions(info));
       }
       return list;
@@ -163,13 +175,15 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
   }
 
   /**
-   * Creates a suggestion provider from a class exposing a static {@code getSuggestions} method.
+   * Creates a suggestion provider from a class exposing a static
+   * {@code getSuggestions} method.
    *
    * @param provider the provider class to reflectively invoke
-   * @return a suggestion provider backed by the reflected method, or {@code null} if the class is {@code null}
+   * @return a suggestion provider backed by the reflected method, or {@code null}
+   *         if the class is {@code null}
    */
   @SuppressWarnings("unchecked")
-  public static Suggestions<CommandSender> fromProvider(final Class<?> provider) {
+  public static Suggestions<CommandSender, BukkitCommandContext> fromProvider(final Class<?> provider) {
     if (provider == null) {
       return null;
     }
@@ -183,16 +197,17 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
   }
 
   /**
-   * Creates a suggestion provider from an asynchronous future of a suggestion provider.
+   * Creates a suggestion provider from an asynchronous future of a suggestion
+   * provider.
    *
    * @param future the future providing a suggestion provider
    * @return a suggestion provider backed by the future
    */
-  public static Suggestions<CommandSender> fromProviderAsync(
-      final CompletableFuture<SuggestionProvider<CommandSender>> future) {
+  public static Suggestions<CommandSender, BukkitCommandContext> fromProviderAsync(
+      final CompletableFuture<SuggestionProvider<CommandSender, BukkitCommandContext>> future) {
     return (info) -> {
       try {
-        final SuggestionProvider<CommandSender> provider = future.get();
+        final SuggestionProvider<CommandSender, BukkitCommandContext> provider = future.get();
         return provider == null ? null : provider.getSuggestions(info);
       } catch (final Exception e) {
         return List.of();
@@ -208,5 +223,6 @@ public abstract class BukkitSuggestions implements Suggestions<CommandSender> {
    * @throws CommandException if suggestion generation fails
    */
   @Override
-  public abstract Collection<String> suggest(SuggestionInfo<CommandSender> info) throws CommandException;
+  public abstract Collection<String> suggest(SuggestionInfo<CommandSender, BukkitCommandContext> info)
+      throws CommandException;
 }

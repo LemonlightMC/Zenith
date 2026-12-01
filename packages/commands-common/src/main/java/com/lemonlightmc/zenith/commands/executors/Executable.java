@@ -5,8 +5,8 @@ import java.util.EnumMap;
 
 import com.lemonlightmc.zenith.commands.executors.Executors.*;
 
-public abstract class Executable<T, S> {
-  protected EnumMap<ExecutorType, NormalExecutor<? extends S>[]> executors;
+public abstract class Executable<T, S, CTX extends CommandContext<S, CTX>> {
+  protected EnumMap<ExecutorType, NormalExecutor<? extends S, CTX>[]> executors;
 
   public Executable() {
     executors = new EnumMap<>(ExecutorType.class);
@@ -18,11 +18,11 @@ public abstract class Executable<T, S> {
     return !executors.isEmpty();
   }
 
-  public NormalExecutor<? extends S>[] executors(final ExecutorType type) {
+  public NormalExecutor<? extends S, CTX>[] executors(final ExecutorType type) {
     return executors.get(type);
   }
 
-  public EnumMap<ExecutorType, NormalExecutor<? extends S>[]> executors() {
+  public EnumMap<ExecutorType, NormalExecutor<? extends S, CTX>[]> executors() {
     return executors;
   }
 
@@ -33,12 +33,12 @@ public abstract class Executable<T, S> {
   }
 
   @SuppressWarnings("unchecked")
-  protected void addExecutor(final ExecutorType type, final NormalExecutor<? extends S> executor) {
-    final NormalExecutor<? extends S>[] ex = executors.get(type);
+  protected void addExecutor(final ExecutorType type, final NormalExecutor<? extends S, CTX> executor) {
+    final NormalExecutor<? extends S, CTX>[] ex = executors.get(type);
     if (ex == null || ex.length == 0) {
-      executors.put(type, (NormalExecutor<S>[]) new NormalExecutor[] { executor });
+      executors.put(type, (NormalExecutor<S, CTX>[]) new NormalExecutor[] { executor });
     } else {
-      final NormalExecutor<? extends S>[] newEx = (NormalExecutor<? extends S>[]) Array.newInstance(
+      final NormalExecutor<? extends S, CTX>[] newEx = (NormalExecutor<? extends S, CTX>[]) Array.newInstance(
           ex.getClass().getComponentType(),
           ex.length + 1);
       System.arraycopy(ex, 0, newEx, 0, ex.length);
@@ -47,7 +47,8 @@ public abstract class Executable<T, S> {
     }
   }
 
-  public <E extends S> T executes(final CommandExecutor<E> executor, final ExecutorType... types) {
+  public T executes(final CommandExecutor<S, CTX> executor,
+      final ExecutorType... types) {
     if (types == null || types.length == 0) {
       addExecutor(ExecutorType.ALL, executor);
     } else {
@@ -71,7 +72,7 @@ public abstract class Executable<T, S> {
     if (obj == null || getClass() != obj.getClass()) {
       return false;
     }
-    final Executable<?, ?> other = (Executable<?, ?>) obj;
+    final Executable<?, ?, ?> other = (Executable<?, ?, ?>) obj;
     if (executors == null && other.executors != null) {
       return false;
     }

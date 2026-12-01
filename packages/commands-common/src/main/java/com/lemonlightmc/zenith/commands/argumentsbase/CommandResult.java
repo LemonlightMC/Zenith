@@ -1,11 +1,8 @@
 package com.lemonlightmc.zenith.commands.argumentsbase;
 
-import org.bukkit.command.CommandSender;
-
 import com.lemonlightmc.zenith.commands.executors.CommandContext;
 
-
-public interface CommandResult<C, S extends CommandSender> {
+public interface CommandResult<C, S, CTX extends CommandContext<S, CTX>> {
 
   /**
    * Executes this command for the given sender.
@@ -21,7 +18,7 @@ public interface CommandResult<C, S extends CommandSender> {
    * @param source the command source providing the sender
    * @return {@code true} if execution succeeds; {@code false} otherwise
    */
-  public boolean execute(final CommandContext<S> source);
+  public boolean execute(final CTX source);
 
   /**
    * Returns the command associated with this result.

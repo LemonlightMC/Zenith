@@ -5,7 +5,6 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandResult;
-import com.lemonlightmc.zenith.commands.executors.CommandContext;
 
 /**
  * Represents a parsed Bukkit command invocation ready for execution.
@@ -14,17 +13,17 @@ import com.lemonlightmc.zenith.commands.executors.CommandContext;
  * @param command the resolved Bukkit command
  * @param args    the arguments to pass when executing the command
  */
-public record BukkitCommandResult<S extends CommandSender>(Command command, String[] args)
-    implements CommandResult<Command, S> {
+public record BukkitCommandResult(Command command, String[] args)
+    implements CommandResult<Command, CommandSender, BukkitCommandContext> {
 
   @Override
-  public boolean execute(final S sender) {
+  public boolean execute(final CommandSender sender) {
     return command.execute(sender, command.getLabel(), args);
   }
 
   @Override
-  public boolean execute(final CommandContext<S> source) {
-    return command.execute(source.sender(), command.getLabel(), args);
+  public boolean execute(final BukkitCommandContext context) {
+    return command.execute(context.sender(), command.getLabel(), args);
   }
 
   @Override
@@ -45,7 +44,7 @@ public record BukkitCommandResult<S extends CommandSender>(Command command, Stri
     if (o == null || getClass() != o.getClass()) {
       return false;
     }
-    final BukkitCommandResult<?> that = (BukkitCommandResult<?>) o;
+    final BukkitCommandResult that = (BukkitCommandResult) o;
     return command.equals(that.command) && Arrays.equals(args, that.args);
   }
 

@@ -8,39 +8,41 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
+import com.lemonlightmc.zenith.commands.executors.CommandContext;
 
 @FunctionalInterface
-public interface Suggestions<S> {
+public interface Suggestions<S, CTX extends CommandContext<S, CTX>> {
 
-  abstract Collection<String> suggest(SuggestionInfo<S> info) throws CommandException;
+  abstract Collection<String> suggest(SuggestionInfo<S, CTX> info) throws CommandException;
 
-  public static <T> Suggestions<T> empty() {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> empty() {
     return info -> List.of();
   }
 
-  public static <T> Suggestions<T> from(final String... strings) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> from(final String... strings) {
     return info -> List.of(strings);
   }
 
-  public static <T> Suggestions<T> from(final Collection<String> strings) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> from(final Collection<String> strings) {
     return info -> List.copyOf(strings);
   }
 
-  public static <T> Suggestions<T> from(
-      final Function<SuggestionInfo<T>, Collection<String>> suggestions) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> from(
+      final Function<SuggestionInfo<T, CTX>, Collection<String>> suggestions) {
     return info -> List.copyOf(suggestions.apply(info));
   }
 
-  public static <T> Suggestions<T> from(
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> from(
       final Supplier<Collection<String>> suggestions) {
     return info -> List.copyOf(suggestions.get());
   }
 
-  public static <T> Suggestions<T> from(final Suggestions<T> suggestions) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> from(
+      final Suggestions<T, CTX> suggestions) {
     return suggestions;
   }
 
-  public static <T> Suggestions<T> fromAsync(
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> fromAsync(
       final CompletableFuture<Collection<String>> suggestions) {
     return (info) -> {
       try {
@@ -51,8 +53,8 @@ public interface Suggestions<S> {
     };
   }
 
-  public static <T> Suggestions<T> fromAsync(
-      final Function<SuggestionInfo<T>, CompletableFuture<Collection<String>>> suggestions) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> fromAsync(
+      final Function<SuggestionInfo<T, CTX>, CompletableFuture<Collection<String>>> suggestions) {
     return (info) -> {
       try {
         return List.copyOf(suggestions.apply(info).get());
@@ -62,33 +64,34 @@ public interface Suggestions<S> {
     };
   }
 
-  public static <T> Suggestions<T> fromProvider(
-      final SuggestionProvider<T> provider) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> fromProvider(
+      final SuggestionProvider<T, CTX> provider) {
     return provider == null ? null : info -> provider.getSuggestions(info);
   }
 
   @SuppressWarnings("unchecked")
-  public static <T> Suggestions<T> fromProvider(final SuggestionProvider<T>... providers) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> fromProvider(
+      final SuggestionProvider<T, CTX>... providers) {
     if (providers == null || providers.length == 0) {
       return null;
     }
     return info -> {
       final List<String> list = new ArrayList<>();
-      for (final SuggestionProvider<T> provider : providers) {
+      for (final SuggestionProvider<T, CTX> provider : providers) {
         list.addAll(provider.getSuggestions(info));
       }
       return list;
     };
   }
 
-  public static <T> Suggestions<T> fromProvider(
-      final Collection<SuggestionProvider<T>> providers) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> fromProvider(
+      final Collection<SuggestionProvider<T, CTX>> providers) {
     if (providers == null || providers.isEmpty()) {
       return null;
     }
     return info -> {
       final List<String> list = new ArrayList<>();
-      for (final SuggestionProvider<T> provider : providers) {
+      for (final SuggestionProvider<T, CTX> provider : providers) {
         list.addAll(provider.getSuggestions(info));
       }
       return list;
@@ -96,7 +99,7 @@ public interface Suggestions<S> {
   }
 
   @SuppressWarnings("unchecked")
-  public static <T> Suggestions<T> fromProvider(final Class<?> provider) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> fromProvider(final Class<?> provider) {
     if (provider == null) {
       return null;
     }
@@ -109,11 +112,11 @@ public interface Suggestions<S> {
     };
   }
 
-  public static <T> Suggestions<T> fromProviderAsync(
-      final CompletableFuture<SuggestionProvider<T>> future) {
+  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> fromProviderAsync(
+      final CompletableFuture<SuggestionProvider<T, CTX>> future) {
     return (info) -> {
       try {
-        final SuggestionProvider<T> provider = future.get();
+        final SuggestionProvider<T, CTX> provider = future.get();
         return provider == null ? null : provider.getSuggestions(info);
       } catch (final Exception e) {
         return List.of();

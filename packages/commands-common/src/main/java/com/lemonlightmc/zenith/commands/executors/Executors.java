@@ -29,13 +29,13 @@ public class Executors {
     FEEDBACK_FORWARDING,
   }
 
-  public interface NormalExecutor<S> {
-    void run(CommandContext<S> source, CommandArguments args) throws CommandException;
+  public interface NormalExecutor<S, CTX extends CommandContext<S, CTX>> {
+    void run(CommandContext<S, CTX> source, CommandArguments args) throws CommandException;
 
     @SuppressWarnings("unchecked")
-    default int executeWith(final CommandContext<?> source, final CommandArguments args)
+    default int executeWith(final CommandContext<?, ?> source, final CommandArguments args)
         throws CommandException {
-      this.run((CommandContext<S>) source, args);
+      this.run((CommandContext<S, CTX>) source, args);
       return 1;
     }
 
@@ -45,10 +45,10 @@ public class Executors {
   }
 
   @FunctionalInterface
-  public interface CommandExecutor<S> extends NormalExecutor<S> {
+  public interface CommandExecutor<S, CTX extends CommandContext<S, CTX>> extends NormalExecutor<S, CTX> {
 
     @Override
-    void run(CommandContext<S> source, CommandArguments args) throws CommandException;
+    void run(CommandContext<S, CTX> source, CommandArguments args) throws CommandException;
 
     @Override
     default ExecutorType getType() {

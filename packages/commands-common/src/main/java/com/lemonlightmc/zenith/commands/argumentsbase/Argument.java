@@ -16,14 +16,14 @@ import com.lemonlightmc.zenith.actions.bukkit.Conditions;
 import com.lemonlightmc.zenith.actions.common.Condition;
 import com.lemonlightmc.zenith.actions.common.Condition.ConditionSet;
 
-public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S>, S> {
+public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, CTX>, S, CTX extends CommandContext<S, CTX>> {
   protected String name;
   protected ArgumentType rawType;
   protected Class<Type> primitiveType;
   protected boolean isOptional = false;
   protected boolean isListed = true;
-  protected ConditionSet<CommandContext<S>> requirements;
-  protected List<Suggestions<S>> suggestions = new ArrayList<>(4);
+  protected ConditionSet requirements;
+  protected List<Suggestions<S, CTX>> suggestions = new ArrayList<>(4);
 
   protected Argument(final String name, final Class<Type> primitiveType, final ArgumentType rawType) {
     if (name == null || name.length() == 0) {
@@ -47,7 +47,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S>,
         "Invalid Value '" + value + "' for " + rawType.name() + " Argument '" + name + "'");
   }
 
-  public abstract Type parseArgument(CommandContext<S> source, StringReader reader, String key)
+  public abstract Type parseArgument(CTX source, StringReader reader, String key)
       throws CommandSyntaxException;
 
   public String name() {
@@ -88,7 +88,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S>,
 
   // Suggestions
 
-  public ArgType withSuggestions(final Suggestions<S> func) {
+  public ArgType withSuggestions(final Suggestions<S, CTX> func) {
     this.suggestions.add(func);
     return self();
   }
@@ -103,28 +103,28 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S>,
     return self();
   }
 
-  public List<Suggestions<S>> suggestions() {
+  public List<Suggestions<S, CTX>> suggestions() {
     return this.suggestions;
   }
 
   // ============ Requirements ============
-  public ArgType withRequirements(final Condition<CommandContext<S>> condition) {
+  public ArgType withRequirements(final Condition condition) {
     requirements().add(condition);
     return self();
   }
 
   @SafeVarargs
-  public final ArgType withRequirements(final Condition<CommandContext<S>>... conditions) {
+  public final ArgType withRequirements(final Condition... conditions) {
     requirements().addAll(conditions);
     return self();
   }
 
-  public ArgType withRequirements(final Collection<Condition<CommandContext<S>>> conditions) {
+  public ArgType withRequirements(final Collection<Condition> conditions) {
     requirements().addAll(conditions);
     return self();
   }
 
-  public ArgType withRequirements(final Predicate<CommandContext<S>> predicate) {
+  public ArgType withRequirements(final Predicate<CTX> predicate) {
     requirements().add(Condition.of(predicate));
     return self();
   }
@@ -164,7 +164,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S>,
     return self();
   }
 
-  public ArgType setRequirements(final List<Condition<CommandContext<S>>> requirements) {
+  public ArgType setRequirements(final List<Condition> requirements) {
     if (requirements == null) {
       return self();
     }
@@ -187,14 +187,14 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S>,
     return self();
   }
 
-  public ConditionSet<CommandContext<S>> requirements() {
+  public ConditionSet requirements() {
     if (requirements == null) {
-      requirements = new ConditionSet<CommandContext<S>>();
+      requirements = new ConditionSet();
     }
     return requirements;
   }
 
-  public boolean checkRequirements(final CommandContext<S> source) {
+  public boolean checkRequirements(final CTX source) {
     if (requirements == null) {
       return true;
     }
@@ -222,7 +222,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S>,
     if (obj == null || getClass() != obj.getClass()) {
       return false;
     }
-    final Argument<?, ?, ?> other = (Argument<?, ?, ?>) obj;
+    final Argument<?, ?, ?, ?> other = (Argument<?, ?, ?, ?>) obj;
     return isOptional == other.isOptional
         && isListed == other.isListed
         && rawType == other.rawType

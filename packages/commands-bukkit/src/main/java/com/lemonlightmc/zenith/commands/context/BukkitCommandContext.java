@@ -13,13 +13,13 @@ import com.lemonlightmc.zenith.commands.executors.CommandContext;
 import com.lemonlightmc.zenith.commands.executors.AbstractCommand;
 import com.lemonlightmc.zenith.utils.WorldUtils;
 
-public class BukkitCommandContext extends CommandContext<CommandSender> {
+public class BukkitCommandContext extends CommandContext<CommandSender, BukkitCommandContext> {
 
     private final Player player;
     private Entity entity;
     private Location location;
 
-    public BukkitCommandContext(final AbstractCommand<?, CommandSender> cmd, final String label,
+    public BukkitCommandContext(final AbstractCommand<?, CommandSender, BukkitCommandContext> cmd, final String label,
             final CommandSender sender) {
         super(cmd, label, sender);
         if (sender instanceof final Player player2) {
@@ -31,7 +31,7 @@ public class BukkitCommandContext extends CommandContext<CommandSender> {
         this.entity = WorldUtils.getEntity(sender);
     }
 
-    public BukkitCommandContext(final AbstractCommand<?, CommandSender> cmd, final String label,
+    public BukkitCommandContext(final AbstractCommand<?, CommandSender, BukkitCommandContext> cmd, final String label,
             final CommandSender sender,
             final Player player) {
         super(cmd, label, sender);
@@ -44,7 +44,7 @@ public class BukkitCommandContext extends CommandContext<CommandSender> {
         }
     }
 
-    public static BukkitCommandContext create(final AbstractCommand<?, CommandSender> cmd,
+    public static BukkitCommandContext create(final AbstractCommand<?, CommandSender, BukkitCommandContext> cmd,
             final String label, final CommandSender sender) {
         return new BukkitCommandContext(cmd, label, sender);
     }

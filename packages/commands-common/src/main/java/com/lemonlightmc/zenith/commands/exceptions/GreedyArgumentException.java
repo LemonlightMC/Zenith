@@ -2,9 +2,8 @@ package com.lemonlightmc.zenith.commands.exceptions;
 
 import java.util.List;
 
-import org.bukkit.command.CommandSender;
-
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
+import com.lemonlightmc.zenith.commands.executors.CommandContext;
 
 public class GreedyArgumentException extends CommandException {
 
@@ -14,9 +13,10 @@ public class GreedyArgumentException extends CommandException {
         + " Found arguments: " + str);
   }
 
-  public static <S extends CommandSender> String buildArgsStr(final List<Argument<?, ?, S>> arguments) {
+  public static <S, CTX extends CommandContext<S, CTX>> String buildArgsStr(
+      final List<Argument<?, ?, S, CTX>> arguments) {
     final StringBuilder builder = new StringBuilder();
-    for (final Argument<?, ?, S> arg : arguments) {
+    for (final Argument<?, ?, S, CTX> arg : arguments) {
       builder.append(arg.name()).append("<").append(arg.getClass().getSimpleName()).append("> ");
     }
     return builder.toString();

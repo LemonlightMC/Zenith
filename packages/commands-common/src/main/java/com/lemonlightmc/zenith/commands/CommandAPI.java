@@ -23,7 +23,7 @@ import com.lemonlightmc.zenith.commands.executors.CommandHandler;
 import com.lemonlightmc.zenith.commands.suggestions.SuggestionProvider;
 import com.lemonlightmc.zenith.utils.ServerPlatform;
 
-public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>, S, CMD extends AbstractCommand<CMD, S>, CTX extends CommandContext<S>> {
+public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>, S, CMD extends AbstractCommand<CMD, S, CTX>, CTX extends CommandContext<S, CTX>> {
 
         protected final CONFIG config;
         protected final Map<String, CMD> commands = new ConcurrentHashMap<>();
@@ -317,7 +317,7 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
                 return CompletableFuture.completedFuture(handler.tabComplete(context, args));
         }
 
-        public static abstract class CommandAPIBuilder<API extends CommandAPI<CONFIG, S, ?, CTX>, CONFIG extends CommandAPIConfig<CONFIG, S, CTX>, CTX extends CommandContext<S>, B extends CommandAPIBuilder<API, CONFIG, CTX, B, S>, S>
+        public static abstract class CommandAPIBuilder<API extends CommandAPI<CONFIG, S, ?, CTX>, CONFIG extends CommandAPIConfig<CONFIG, S, CTX>, CTX extends CommandContext<S, CTX>, B extends CommandAPIBuilder<API, CONFIG, CTX, B, S>, S>
                         implements Builder<API> {
                 protected final CONFIG config;
 
@@ -372,12 +372,12 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
                 }
 
                 public B defaultSuggestionProvider(
-                                final SuggestionProvider<S> defaultSuggestionProvider) {
+                                final SuggestionProvider<S, CTX> defaultSuggestionProvider) {
                         config.defaultSuggestionProvider(defaultSuggestionProvider);
                         return self();
                 }
 
-                public SuggestionProvider<S> defaultSuggestionProvider() {
+                public SuggestionProvider<S, CTX> defaultSuggestionProvider() {
                         return config.defaultSuggestionProvider();
                 }
 

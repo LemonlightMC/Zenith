@@ -2,8 +2,10 @@ package com.lemonlightmc.zenith.commands.suggestions;
 
 import java.util.List;
 
-@FunctionalInterface
-public interface SuggestionProvider<S> {
+import com.lemonlightmc.zenith.commands.executors.CommandContext;
 
-  public List<String> getSuggestions(SuggestionInfo<S> info);
+@FunctionalInterface
+public interface SuggestionProvider<S, CTX extends CommandContext<S, CTX>> {
+
+  public List<String> getSuggestions(SuggestionInfo<S, CTX> info);
 }

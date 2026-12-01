@@ -15,13 +15,19 @@ public class CommandArguments {
   public Map<String, ParsedArgument> argsMap;
   public String fullInput;
 
-  public CommandArguments(
-      final Map<String, ParsedArgument> argsMap, final String fullInput) {
-    final Map<String, ParsedArgument> ordered = argsMap == null ? new LinkedHashMap<>() : new LinkedHashMap<>(argsMap);
-    this.args = ordered.values().toArray(ParsedArgument[]::new);
-    this.argsMap = ordered;
+  public CommandArguments(final Map<String, ParsedArgument> argsMap, final String fullInput) {
+    if (argsMap == null) {
+      this.argsMap = Map.of();
+      this.args = new ParsedArgument[0];
+    } else {
+      final Map<String, ParsedArgument> ordered = new LinkedHashMap<>(argsMap);
+      this.args = ordered.values().toArray(ParsedArgument[]::new);
+      this.argsMap = ordered;
+    }
     this.fullInput = fullInput == null ? "" : fullInput;
   }
+
+  public static final CommandArguments EMPTY = new CommandArguments(null, null);
 
   public String getFullInput() {
     return fullInput;
@@ -260,19 +266,19 @@ public class CommandArguments {
   }
 
   // byArgument
-  public <T> T getByArgument(final Argument<T, ?, ?> argumentType) {
+  public <T> T getByArgument(final Argument<T, ?, ?, ?> argumentType) {
     return castArgument(
         get(argumentType.name()),
         argumentType.primitiveType(),
         argumentType.name());
   }
 
-  public <T> Optional<T> getByArgumentOptional(final Argument<T, ?, ?> argumentType) {
+  public <T> Optional<T> getByArgumentOptional(final Argument<T, ?, ?, ?> argumentType) {
     return Optional.ofNullable(getByArgument(argumentType));
   }
 
   public <T> T getByArgumentOrDefault(
-      final Argument<T, ?, ?> argumentType,
+      final Argument<T, ?, ?, ?> argumentType,
       final T defaultValue) {
     final T argument = getByArgument(argumentType);
     return argument == null ? defaultValue : argument;

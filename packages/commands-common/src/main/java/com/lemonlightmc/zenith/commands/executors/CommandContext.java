@@ -2,14 +2,14 @@ package com.lemonlightmc.zenith.commands.executors;
 
 import java.util.UUID;
 
-public abstract class CommandContext<S> {
+public abstract class CommandContext<S, CTX extends CommandContext<S, CTX>> {
     protected static final UUID CONSOLE_UUID = UUID.nameUUIDFromBytes("zenith-console".getBytes());
 
     protected final String label;
-    protected final AbstractCommand<?, S> cmd;
+    protected final AbstractCommand<?, S, CTX> cmd;
     protected final S sender;
 
-    public CommandContext(final AbstractCommand<?, S> cmd, final String label, final S sender) {
+    public CommandContext(final AbstractCommand<?, S, CTX> cmd, final String label, final S sender) {
         if (sender == null) {
             throw new IllegalArgumentException("CommandContext Sender cannot be null");
         }
@@ -37,7 +37,7 @@ public abstract class CommandContext<S> {
         return label;
     }
 
-    public AbstractCommand<?, S> command() {
+    public AbstractCommand<?, S, CTX> command() {
         return cmd;
     }
 
@@ -51,14 +51,14 @@ public abstract class CommandContext<S> {
      * @param newSender the sender to associate with the copied context
      * @return a copied context for the new sender
      */
-    public abstract <T extends S> CommandContext<T> copyFor(final T newSender);
+    public abstract <T extends S> CTX copyFor(final T newSender);
 
     /**
      * Creates a copy of this context.
      *
      * @return a copied context
      */
-    public abstract CommandContext<S> copy();
+    public abstract CTX copy();
 
     /**
      * Sends a message to the sender.

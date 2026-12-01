@@ -7,13 +7,13 @@ import com.lemonlightmc.zenith.additive.time.PolyTimeUnit;
 import com.lemonlightmc.zenith.commands.executors.CommandContext;
 import com.lemonlightmc.zenith.commands.suggestions.SuggestionProvider;
 
-public abstract class CommandAPIConfig<C extends CommandAPIConfig<C, S, CTX>, S, CTX extends CommandContext<S>> {
+public abstract class CommandAPIConfig<C extends CommandAPIConfig<C, S, CTX>, S, CTX extends CommandContext<S, CTX>> {
 
     private final Class<S> sourceClass;
     @SuppressWarnings("rawtypes")
     private CommandSourceMapper sourceMapper = CommandSourceMapper.identity();
     private CommandContextFactory<S, CTX> contextFactory;
-    private SuggestionProvider<S> defaultSuggestionProvider = (info) -> List.of();
+    private SuggestionProvider<S, CTX> defaultSuggestionProvider = (info) -> List.of();
 
     private String commandPrefix;
     private String unhandledExceptionMessage = "An internal error occurred while executing this command.";
@@ -78,11 +78,11 @@ public abstract class CommandAPIConfig<C extends CommandAPIConfig<C, S, CTX>, S,
         return self();
     }
 
-    public SuggestionProvider<S> defaultSuggestionProvider() {
+    public SuggestionProvider<S, CTX> defaultSuggestionProvider() {
         return defaultSuggestionProvider;
     }
 
-    public C defaultSuggestionProvider(final SuggestionProvider<S> defaultSuggestionProvider) {
+    public C defaultSuggestionProvider(final SuggestionProvider<S, CTX> defaultSuggestionProvider) {
         this.defaultSuggestionProvider = defaultSuggestionProvider;
         return self();
     }

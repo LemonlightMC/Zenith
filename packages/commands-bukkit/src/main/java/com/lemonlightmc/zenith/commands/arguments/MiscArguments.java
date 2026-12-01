@@ -3,13 +3,13 @@ package com.lemonlightmc.zenith.commands.arguments;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.World.Environment;
@@ -17,6 +17,7 @@ import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.command.CommandSender;
 import org.bukkit.loot.LootTable;
+import org.bukkit.loot.LootTables;
 import org.bukkit.util.Vector;
 
 import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
@@ -153,7 +154,7 @@ public class MiscArguments {
       if (input == null) {
         return null;
       }
-      String str = input.trim().toLowerCase(Locale.ROOT);
+      final String str = input.trim().toLowerCase(Locale.ROOT);
       if (str.isEmpty()) {
         return null;
       }
@@ -169,7 +170,7 @@ public class MiscArguments {
           i++;
           continue;
         }
-        int numStart = i;
+        final int numStart = i;
         while (i < str.length() && Character.isDigit(str.charAt(i))) {
           i++;
         }
@@ -183,7 +184,7 @@ public class MiscArguments {
           return null;
         }
 
-        int unitStart = i;
+        final int unitStart = i;
         while (i < str.length() && Character.isLetter(str.charAt(i))) {
           i++;
         }
@@ -383,7 +384,7 @@ public class MiscArguments {
      */
     public LootTableArgument(final String name) {
       super(name, LootTable.class, ArgumentType.LOOT_TABLE);
-      withSuggestions(info -> Registry.LOOT_TABLES.stream()
+      withSuggestions(info -> Stream.of(LootTables.values())
           .map(lt -> lt.getKey().toString())
           .toList());
     }
@@ -441,7 +442,7 @@ public class MiscArguments {
         final java.util.Iterator<org.bukkit.inventory.Recipe> it = Bukkit.recipeIterator();
         while (it.hasNext()) {
           final org.bukkit.inventory.Recipe recipe = it.next();
-          if (recipe instanceof org.bukkit.Keyed keyed) {
+          if (recipe instanceof final org.bukkit.Keyed keyed) {
             keys.add(keyed.getKey().toString());
           }
         }

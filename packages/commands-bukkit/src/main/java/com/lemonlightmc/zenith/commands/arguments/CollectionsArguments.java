@@ -51,7 +51,6 @@ public class CollectionsArguments {
    *
    * @param <T> the list element type
    */
-  @SuppressWarnings("rawtypes")
   public static class DynamicListArgument<T> extends ListArgument<DynamicListArgument<T>> {
     private final char delimiter;
     private final boolean allowDuplicates;
@@ -163,7 +162,6 @@ public class CollectionsArguments {
    *
    * @param <T> the list element type
    */
-  @SuppressWarnings("rawtypes")
   public static class StaticListArgument<T> extends ListArgument<StaticListArgument<T>> {
     private final char delimiter;
     private final boolean allowDuplicates;

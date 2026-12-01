@@ -1,8 +1,5 @@
 package com.lemonlightmc.zenith.commands.arguments;
 
-import java.util.Arrays;
-import java.util.Objects;
-
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.Material;

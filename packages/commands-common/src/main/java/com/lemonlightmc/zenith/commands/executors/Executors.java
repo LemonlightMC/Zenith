@@ -6,12 +6,12 @@ import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 public class Executors {
 
   public interface NormalExecutor<S, CTX extends CommandContext<S, CTX>> {
-    void run(CTX source, CommandArguments args) throws CommandException;
+    void run(CTX context, CommandArguments args) throws CommandException;
 
     @SuppressWarnings("unchecked")
-    default int executeWith(final CommandContext<?, ?> source, final CommandArguments args)
+    default int executeWith(final CommandContext<?, ?> context, final CommandArguments args)
         throws CommandException {
-      this.run((CTX) source, args);
+      this.run((CTX) context, args);
       return 1;
     }
   }
@@ -20,6 +20,6 @@ public class Executors {
   public interface CommandExecutor<S, CTX extends CommandContext<S, CTX>> extends NormalExecutor<S, CTX> {
 
     @Override
-    void run(CTX source, CommandArguments args) throws CommandException;
+    void run(CTX context, CommandArguments args) throws CommandException;
   }
 }

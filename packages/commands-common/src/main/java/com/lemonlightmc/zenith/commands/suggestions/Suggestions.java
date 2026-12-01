@@ -28,11 +28,6 @@ public interface Suggestions<S, CTX extends CommandContext<S, CTX>> {
   }
 
   public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> from(
-      final Function<SuggestionInfo<T, CTX>, Collection<String>> suggestions) {
-    return info -> List.copyOf(suggestions.apply(info));
-  }
-
-  public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> from(
       final Supplier<Collection<String>> suggestions) {
     return info -> List.copyOf(suggestions.get());
   }

@@ -24,7 +24,6 @@ import com.lemonlightmc.zenith.commands.exceptions.InvalidCommandNameException;
 import com.lemonlightmc.zenith.commands.exceptions.ProcessorException;
 import com.lemonlightmc.zenith.commands.executors.AbstractCommand;
 import com.lemonlightmc.zenith.commands.executors.BukkitExecutors.*;
-import com.lemonlightmc.zenith.commands.executors.Executors.CommandExecutor;
 import com.lemonlightmc.zenith.commands.executors.Executors.NormalExecutor;
 import com.lemonlightmc.zenith.data.KeyedBukkit;
 import com.lemonlightmc.zenith.data.Namespaced;
@@ -230,7 +229,8 @@ public class Command<S extends CommandSender>
     return self();
   }
 
-  public Command<S> executes(final CommandExecutor<? extends S, ? extends BukkitCommandContext<? extends S>> executor,
+  public <T extends S> Command<S> executes(
+      final NormalExecutor<T, BukkitCommandContext<T>> executor,
       final ExecutorType... types) {
     if (types == null || types.length == 0) {
       addExecutor(ExecutorType.ALL, executor);
@@ -243,7 +243,7 @@ public class Command<S extends CommandSender>
   }
 
   @Override
-  public Command<S> executes(final CommandExecutor<S, BukkitCommandContext<S>> executor) {
+  public Command<S> executes(final NormalExecutor<S, BukkitCommandContext<S>> executor) {
     addExecutor(ExecutorType.ALL, executor);
     return self();
   }

@@ -24,7 +24,8 @@ public class EntityArguments {
   /**
    * Argument that resolves an exact online player by name.
    */
-  public static class PlayerArgument extends Argument<Player, PlayerArgument, CommandSender, BukkitCommandContext<CommandSender>> {
+  public static class PlayerArgument
+      extends Argument<Player, PlayerArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new player argument.
@@ -72,7 +73,8 @@ public class EntityArguments {
   /**
    * Argument that resolves the {@link PlayerProfile} of an exact online player.
    */
-  public static class PlayerProfileArgument extends Argument<PlayerProfile, PlayerProfileArgument, CommandSender, BukkitCommandContext<CommandSender>> {
+  public static class PlayerProfileArgument
+      extends Argument<PlayerProfile, PlayerProfileArgument, CommandSender, BukkitCommandContext<CommandSender>> {
     /**
      * Creates a new player profile argument.
      *
@@ -121,7 +123,8 @@ public class EntityArguments {
    * selector.
    */
   @SuppressWarnings("rawtypes")
-  public static class EntitySelectorArgument extends Argument<List, EntitySelectorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
+  public static class EntitySelectorArgument
+      extends Argument<List, EntitySelectorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new entity selector argument.
@@ -175,7 +178,8 @@ public class EntityArguments {
    * entity selector that targets players.
    */
   @SuppressWarnings("rawtypes")
-  public static class PlayerSelectorArgument extends Argument<List, PlayerSelectorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
+  public static class PlayerSelectorArgument
+      extends Argument<List, PlayerSelectorArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new player selector argument.
@@ -242,7 +246,8 @@ public class EntityArguments {
   /**
    * Argument that resolves an offline player by name or UUID.
    */
-  public static class OfflinePlayerArgument extends Argument<OfflinePlayer, OfflinePlayerArgument, CommandSender, BukkitCommandContext<CommandSender>> {
+  public static class OfflinePlayerArgument
+      extends Argument<OfflinePlayer, OfflinePlayerArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new offline player argument.
@@ -270,8 +275,7 @@ public class EntityArguments {
         final String key) throws CommandSyntaxException {
       final String raw = reader.readString();
       try {
-        final UUID uuid = UUID.fromString(raw);
-        return Bukkit.getOfflinePlayer(uuid);
+        return Bukkit.getOfflinePlayer(UUID.fromString(raw));
       } catch (final IllegalArgumentException ignored) {
       }
 
@@ -280,6 +284,7 @@ public class EntityArguments {
         return online;
       }
 
+      @SuppressWarnings("deprecation")
       final OfflinePlayer offline = Bukkit.getOfflinePlayer(raw);
       if (offline == null) {
         throw createError(reader, raw);

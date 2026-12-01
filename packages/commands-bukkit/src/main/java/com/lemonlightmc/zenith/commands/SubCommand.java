@@ -54,10 +54,8 @@ public class SubCommand<S, CTX extends CommandContext<S, CTX>> extends AbstractC
   }
 
   @Override
-  public SubCommand<S, CTX> executes(final CommandExecutor<S, CTX> executor) {
-    if (executor != null) {
-      executors.add(executor);
-    }
-    return this;
+  public SubCommand<S, CTX> executes(NormalExecutor<S, CTX> executor) {
+    // TODO Auto-generated method stub
+    throw new UnsupportedOperationException("Unimplemented method 'executes'");
   }
 }

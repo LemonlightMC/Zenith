@@ -2,6 +2,7 @@ package com.lemonlightmc.zenith.commands;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InaccessibleObjectException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -106,7 +107,7 @@ public class BukkitCommandAPI
 
     }
 
-    public CommandMap getBukkitCommandMap() {
+    public static CommandMap getBukkitCommandMap() {
         try {
             final Object obj = COMMAND_MAP_FIELD.get(Bukkit.getServer().getPluginManager());
             if (!(obj instanceof final CommandMap map)) {
@@ -119,7 +120,7 @@ public class BukkitCommandAPI
     }
 
     @SuppressWarnings("unchecked")
-    public Map<String, org.bukkit.command.Command> getBukkitKnownCommandMap() {
+    public static Map<String, org.bukkit.command.Command> getBukkitKnownCommandMap() {
         final CommandMap map = getBukkitCommandMap();
         try {
             Field field = KNOWN_COMMANDS_FIELD;
@@ -183,7 +184,8 @@ public class BukkitCommandAPI
             }
         }
         final Map<String, org.bukkit.command.Command> known = getBukkitKnownCommandMap();
-        known.entrySet().removeIf(entry -> entry.getKey() != null && entry.getKey().toLowerCase(java.util.Locale.ROOT).startsWith(prefix));
+        known.entrySet().removeIf(entry -> entry.getKey() != null
+                && entry.getKey().toLowerCase(java.util.Locale.ROOT).startsWith(prefix));
     }
 
     public void unregisterAll(final String namespace) {
@@ -359,12 +361,79 @@ public class BukkitCommandAPI
         return future;
     }
 
+    /**
+     * Dispatches a command by label using Bukkit's command execution flow.
+     *
+     * @param sender the command sender, or {@code null} to use the console sender
+     * @param label  the command label to execute
+     * @param args   the full argument array, including the label at index {@code 0}
+     * @return {@code true} if the command executed successfully; {@code false} if
+     *         no command was found
+     * @throws CommandException if command execution fails
+     */
+    public boolean dispatchBukkit(final CommandSender sender, final String label, final String[] args) {
+        final org.bukkit.command.Command target = getBukkitCommand(label);
+        if (target == null) {
+            return false;
+        }
+
+        try {
+            return target.execute(sender == null ? Bukkit.getConsoleSender() : sender, label,
+                    Arrays.copyOfRange(args, 1, args.length));
+        } catch (final CommandException ex) {
+            throw ex;
+        } catch (final Throwable ex) {
+            throw new CommandException("Unhandled exception executing '" + label + "' in " + target, ex);
+        }
+    }
+
+    public boolean dispatchBukkit(final String command, final String[] args) {
+        return dispatchBukkit(Bukkit.getConsoleSender(), command, args);
+    }
+
+    public boolean dispatchBukkit(final CommandSender sender, final String commandLine) {
+        final String[] args = commandLine.split(" ");
+        if (args.length == 0) {
+            return false;
+        }
+        return dispatchBukkit(sender, args[0], args);
+    }
+
+    public boolean dispatchBukkit(final String commandLine) {
+        return dispatchBukkit(Bukkit.getConsoleSender(), commandLine);
+    }
+
+    public void dispatchBukkitAsync(final CommandSender sender, final String label, final String[] args) {
+        GlobalScheduler.runAsync(() -> {
+            dispatchBukkit(sender, label, args);
+        });
+    }
+
+    public void dispatchBukkitAsync(final String label, final String[] args) {
+        GlobalScheduler.runAsync(() -> {
+            dispatchBukkit(Bukkit.getConsoleSender(), label, args);
+        });
+    }
+
+    public void dispatchBukkitAsync(final CommandSender sender, final String commandLine) {
+        GlobalScheduler.runAsync(() -> {
+            dispatchBukkit(sender, commandLine);
+        });
+    }
+
+    public void dispatchBukkitAsync(final String commandLine) {
+        GlobalScheduler.runAsync(() -> {
+            dispatchBukkit(Bukkit.getConsoleSender(), commandLine);
+        });
+    }
+
     public static void broadcastCommandMessage(final CommandSender source, final String message,
             final boolean sendToSource) {
         final String colored = MessageFormatter.format("&7&o[" + source.getName() + ": " + message + "&7&o]");
 
         if (source instanceof final BlockCommandSender blockSender) {
-            if (Boolean.FALSE.equals(blockSender.getBlock().getWorld().getGameRuleValue(GameRule.COMMAND_BLOCK_OUTPUT))) {
+            if (Boolean.FALSE
+                    .equals(blockSender.getBlock().getWorld().getGameRuleValue(GameRule.COMMAND_BLOCK_OUTPUT))) {
                 GlobalLogger.info(colored);
                 return;
             }

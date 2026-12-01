@@ -1,7 +1,5 @@
 package com.lemonlightmc.zenith.commands.arguments;
 
-import java.util.Objects;
-
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.scoreboard.Criteria;

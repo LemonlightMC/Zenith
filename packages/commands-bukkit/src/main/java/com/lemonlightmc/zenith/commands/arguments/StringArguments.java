@@ -1,7 +1,6 @@
 package com.lemonlightmc.zenith.commands.arguments;
 
 import java.util.ArrayList;
-import java.util.Locale;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 

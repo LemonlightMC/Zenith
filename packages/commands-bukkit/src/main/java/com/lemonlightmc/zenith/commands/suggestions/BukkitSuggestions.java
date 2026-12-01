@@ -16,7 +16,8 @@ import com.lemonlightmc.zenith.commands.exceptions.CommandException;
  * Bukkit-specific helpers and base implementation for command suggestion
  * providers.
  */
-public abstract class BukkitSuggestions<S extends CommandSender> implements Suggestions<S, BukkitCommandContext<S>> {
+@FunctionalInterface
+public interface BukkitSuggestions<S extends CommandSender> extends Suggestions<S, BukkitCommandContext<S>> {
 
   /**
    * Produces suggestions for the given suggestion context.
@@ -26,7 +27,7 @@ public abstract class BukkitSuggestions<S extends CommandSender> implements Sugg
    * @throws CommandException if suggestion generation fails
    */
   @Override
-  public abstract Collection<String> suggest(SuggestionInfo<S, BukkitCommandContext<S>> info)
+  public Collection<String> suggest(SuggestionInfo<S, BukkitCommandContext<S>> info)
       throws CommandException;
 
   /**
@@ -57,18 +58,6 @@ public abstract class BukkitSuggestions<S extends CommandSender> implements Sugg
   public static <S extends CommandSender> Suggestions<S, BukkitCommandContext<S>> from(
       final Collection<String> strings) {
     return info -> List.copyOf(strings);
-  }
-
-  /**
-   * Creates a suggestion provider from a function that computes suggestions from
-   * suggestion info.
-   *
-   * @param suggestions the suggestion function
-   * @return a suggestion provider backed by the function
-   */
-  public static <S extends CommandSender> Suggestions<S, BukkitCommandContext<S>> from(
-      final Function<SuggestionInfo<S, BukkitCommandContext<S>>, Collection<String>> suggestions) {
-    return info -> List.copyOf(suggestions.apply(info));
   }
 
   /**

@@ -5,16 +5,15 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 
-import com.lemonlightmc.zenith.commands.BukkitCommandResult;
-import com.lemonlightmc.zenith.commands.CommandAPI;
+import com.lemonlightmc.zenith.commands.BukkitCommandAPI;
 import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandResult;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.ArgumentType;
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandResult;
@@ -34,7 +33,8 @@ public class SpecialArguments {
    * @param args the arguments in the branch
    * @param type the branch behavior type
    */
-  public static record ArgumentBranch(List<Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>> args, ArgumentBranchType type) {
+  public static record ArgumentBranch(List<Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>> args,
+      ArgumentBranchType type) {
   }
 
   /**
@@ -59,7 +59,8 @@ public class SpecialArguments {
   /**
    * Argument that groups alternative argument branches for parsing.
    */
-  public static class BranchArgument extends Argument<Boolean, BranchArgument, CommandSender, BukkitCommandContext<CommandSender>> {
+  public static class BranchArgument
+      extends Argument<Boolean, BranchArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     private final List<ArgumentBranch> branches;
 
@@ -122,7 +123,8 @@ public class SpecialArguments {
      * @return this argument
      */
     @SuppressWarnings("unchecked")
-    public BranchArgument branch(final ArgumentBranchType type, final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>... args) {
+    public BranchArgument branch(final ArgumentBranchType type,
+        final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>... args) {
       createBranch(args, type);
       return this;
     }
@@ -134,7 +136,8 @@ public class SpecialArguments {
      * @return this argument
      */
     @SuppressWarnings("unchecked")
-    public BranchArgument loopingBranch(final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>... args) {
+    public BranchArgument loopingBranch(
+        final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>... args) {
       createBranch(args, ArgumentBranchType.LOOPING);
       return this;
     }
@@ -163,7 +166,8 @@ public class SpecialArguments {
       return this;
     }
 
-    private void createBranch(final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>[] args, final ArgumentBranchType type) {
+    private void createBranch(final Argument<?, ?, CommandSender, BukkitCommandContext<CommandSender>>[] args,
+        final ArgumentBranchType type) {
       if (args == null || args.length == 0 || args[0] == null) {
         throw new IllegalArgumentException("Supplied Arguments to Branch cant be empty");
       }
@@ -215,7 +219,8 @@ public class SpecialArguments {
    * Argument that parses and resolves a command invocation.
    */
   @SuppressWarnings("rawtypes")
-  public static class CommandArgument extends Argument<CommandResult, CommandArgument, CommandSender, BukkitCommandContext<CommandSender>> {
+  public static class CommandArgument
+      extends Argument<CommandResult, CommandArgument, CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Creates a new command argument.
@@ -227,10 +232,12 @@ public class SpecialArguments {
       withSuggestions((info) -> {
         final String[] args = info.currentInput().split(" ");
         if (args.length <= 1) {
-          return CommandAPI.getKnownCommandMap().keySet();
+          return BukkitCommandAPI.getBukkitKnownCommandMap().keySet();
         }
-        return CommandAPI.getCommandMap().tabComplete(info.source().sender(), info.currentInput(),
-            info.source().location());
+        return BukkitCommandAPI.getBukkitCommandMap().tabComplete(
+            info.context().sender(),
+            info.currentInput(),
+            info.context().location());
       });
     }
 
@@ -254,7 +261,8 @@ public class SpecialArguments {
      * @throws CommandSyntaxException if parsing fails
      */
     @Override
-    public CommandResult<Command, CommandSender, BukkitCommandContext<CommandSender>> parseArgument(final BukkitCommandContext<CommandSender> source,
+    public CommandResult<Command, CommandSender, BukkitCommandContext<CommandSender>> parseArgument(
+        final BukkitCommandContext<CommandSender> source,
         final StringReader reader,
         final String key)
         throws CommandSyntaxException {
@@ -263,7 +271,7 @@ public class SpecialArguments {
       if (args.length == 0) {
         throw createError(reader, "");
       }
-      final Command cmd = CommandAPI.getCommandMap().getCommand(args[0]);
+      final Command cmd = BukkitCommandAPI.getBukkitCommandMap().getCommand(args[0]);
       if (cmd == null) {
         throw createError(reader, args[0]);
       }
@@ -276,7 +284,8 @@ public class SpecialArguments {
   /**
    * Argument that matches a single literal token.
    */
-  public static class LiteralArgument extends Argument<String, LiteralArgument, CommandSender, BukkitCommandContext<CommandSender>>
+  public static class LiteralArgument
+      extends Argument<String, LiteralArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
     private final String literal;
@@ -404,7 +413,8 @@ public class SpecialArguments {
   /**
    * Argument that matches one of several fixed literal tokens.
    */
-  public static class MultiLiteralArgument extends Argument<String, MultiLiteralArgument, CommandSender, BukkitCommandContext<CommandSender>>
+  public static class MultiLiteralArgument
+      extends Argument<String, MultiLiteralArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
     private final String[] literals;
@@ -521,7 +531,8 @@ public class SpecialArguments {
   /**
    * Argument that matches a literal token from a dynamically supplied set.
    */
-  public static class DynamicMultiLiteralArgument extends Argument<String, DynamicMultiLiteralArgument, CommandSender, BukkitCommandContext<CommandSender>>
+  public static class DynamicMultiLiteralArgument
+      extends Argument<String, DynamicMultiLiteralArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
     private final Function<BukkitCommandContext<CommandSender>, Collection<String>> literals;
@@ -542,7 +553,7 @@ public class SpecialArguments {
       }
       this.literals = literals;
       withSuggestions((info) -> {
-        return literals.apply(info.source());
+        return literals.apply(info.context());
       });
     }
 
@@ -624,7 +635,8 @@ public class SpecialArguments {
    * Argument that parses switch-style tokens from command input.
    */
   @SuppressWarnings("rawtypes")
-  public static class SwitchArgument extends Argument<List, SwitchArgument, CommandSender, BukkitCommandContext<CommandSender>>
+  public static class SwitchArgument
+      extends Argument<List, SwitchArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
     private final String[] switches;
@@ -761,7 +773,8 @@ public class SpecialArguments {
    * input.
    */
   @SuppressWarnings("rawtypes")
-  public static class FlagArgument extends Argument<HashMap, FlagArgument, CommandSender, BukkitCommandContext<CommandSender>>
+  public static class FlagArgument
+      extends Argument<HashMap, FlagArgument, CommandSender, BukkitCommandContext<CommandSender>>
       implements LiteralArgumentType {
 
     private final String[] flags;
@@ -918,11 +931,13 @@ public class SpecialArguments {
    *
    * @param <T> the parsed value type
    */
-  public static class CustomArgument<T> extends Argument<T, CustomArgument<T>, CommandSender, BukkitCommandContext<CommandSender>> {
+  public static class CustomArgument<T>
+      extends Argument<T, CustomArgument<T>, CommandSender, BukkitCommandContext<CommandSender>> {
 
     @FunctionalInterface
     public interface Parser<T> {
-      T parse(BukkitCommandContext<CommandSender> source, StringReader reader, String key) throws CommandSyntaxException;
+      T parse(BukkitCommandContext<CommandSender> source, StringReader reader, String key)
+          throws CommandSyntaxException;
     }
 
     private final Parser<T> parser;
@@ -974,7 +989,8 @@ public class SpecialArguments {
     }
 
     @Override
-    public T parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader, final String key)
+    public T parseArgument(final BukkitCommandContext<CommandSender> source, final StringReader reader,
+        final String key)
         throws CommandSyntaxException {
       return parser.parse(source, reader, key);
     }

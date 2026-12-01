@@ -84,7 +84,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
 
   public abstract boolean hasExecutors();
 
-  public abstract T executes(final CommandExecutor<S, CTX> executor);
+  public abstract T executes(final NormalExecutor<S, CTX> executor);
 
   // ============ Usage ============
   public String shortDescription() {

@@ -14,9 +14,9 @@ import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
  * Bukkit {@link Command} adapter that delegates execution and tab completion to
  * a {@link Command}.
  */
-public class InternalExecutor extends org.bukkit.command.Command {
+public class InternalExecutor<S extends CommandSender> extends org.bukkit.command.Command {
 
-  private final Command cmd;
+  private final Command<S> cmd;
   private final BukkitCommandAPI api;
   private final boolean runAsync;
 
@@ -29,7 +29,7 @@ public class InternalExecutor extends org.bukkit.command.Command {
    * @throws IllegalArgumentException if {@code cmd} or {@code handler} is
    *                                  {@code null}
    */
-  public InternalExecutor(final Command cmd, final BukkitCommandAPI api,
+  public InternalExecutor(final Command<S> cmd, final BukkitCommandAPI api,
       final boolean runAsync) {
     super(cmd == null ? null : cmd.name());
     if (cmd == null) {
@@ -46,7 +46,7 @@ public class InternalExecutor extends org.bukkit.command.Command {
    *
    * @return the simple command
    */
-  public Command getCommand() {
+  public Command<S> getCommand() {
     return cmd;
   }
 
@@ -88,16 +88,17 @@ public class InternalExecutor extends org.bukkit.command.Command {
    * @param args   the command arguments
    * @return {@code true} after handling is scheduled or completed
    */
+  @SuppressWarnings("unchecked")
   @Override
   public boolean execute(final CommandSender sender, final String commandName, final String[] args) {
-    if (!api.handler().shouldHandle(cmd, sender, commandName)) {
+    if (!api.handler().shouldHandle((Command<CommandSender>) cmd, sender, commandName)) {
       return true;
     }
     if (!runAsync) {
-      api.execute(sender, cmd, commandName, args);
+      api.execute(sender, (Command<CommandSender>) cmd, commandName, args);
       return true;
     }
-    GlobalScheduler.runAsync(() -> api.execute(sender, cmd, commandName, args));
+    GlobalScheduler.runAsync(() -> api.execute(sender, (Command<CommandSender>) cmd, commandName, args));
     return true;
   }
 
@@ -111,15 +112,18 @@ public class InternalExecutor extends org.bukkit.command.Command {
    * @return the tab-completion suggestions
    */
   @Override
+  @SuppressWarnings("unchecked")
   public List<String> tabComplete(
       final CommandSender sender,
       final String label,
       final String[] args,
       final Location location) {
-    if (!api.handler().shouldHandle(cmd, sender, label)) {
+    if (!api.handler().shouldHandle((Command<CommandSender>) cmd, sender, label)) {
       return List.of();
     }
-    return api.handler().tabComplete(cmd, label, sender, args);
+    final com.lemonlightmc.zenith.commands.context.BukkitCommandContext<CommandSender> context = (com.lemonlightmc.zenith.commands.context.BukkitCommandContext<CommandSender>) api
+        .handler().createCommandSource((Command<CommandSender>) cmd, label, sender);
+    return api.handler().tabComplete(context, args);
   }
 
   @Override
@@ -140,6 +144,6 @@ public class InternalExecutor extends org.bukkit.command.Command {
     if (obj == null || getClass() != obj.getClass()) {
       return false;
     }
-    return cmd.equals(((InternalExecutor) obj).cmd);
+    return cmd.equals(((InternalExecutor<?>) obj).cmd);
   }
 }

@@ -1,18 +1,31 @@
 package com.lemonlightmc.zenith.commands;
 
+import java.lang.reflect.Array;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Objects;
 
 import org.bukkit.NamespacedKey;
+import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
+import org.bukkit.command.ProxiedCommandSender;
+import org.bukkit.command.RemoteConsoleCommandSender;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 
+import com.lemonlightmc.zenith.ZenithProvider;
 import com.lemonlightmc.zenith.additive.StringUtils;
 import com.lemonlightmc.zenith.commands.context.BukkitCommandAPIConfig;
 import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
+import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 import com.lemonlightmc.zenith.commands.exceptions.InvalidCommandNameException;
+import com.lemonlightmc.zenith.commands.exceptions.ProcessorException;
 import com.lemonlightmc.zenith.commands.executors.AbstractCommand;
 import com.lemonlightmc.zenith.commands.executors.BukkitExecutors.*;
-import com.lemonlightmc.zenith.commands.executors.Executors.ExecutorType;
+import com.lemonlightmc.zenith.commands.executors.Executors.CommandExecutor;
+import com.lemonlightmc.zenith.commands.executors.Executors.NormalExecutor;
 import com.lemonlightmc.zenith.data.KeyedBukkit;
 import com.lemonlightmc.zenith.data.Namespaced;
 import com.lemonlightmc.zenith.exceptions.PlatformException;
@@ -22,9 +35,13 @@ import com.lemonlightmc.zenith.utils.ServerPlatform;
  * Bukkit-backed root command implementation for building, registering, and
  * executing Zenith commands.
  */
-public class Command extends AbstractCommand<Command, CommandSender> implements Namespaced, KeyedBukkit {
+public class Command<S extends CommandSender>
+    extends AbstractCommand<Command<S>, S, BukkitCommandContext<S>>
+    implements Namespaced, KeyedBukkit {
 
   private final NamespacedKey key;
+  private double cost;
+  protected EnumMap<ExecutorType, NormalExecutor<S, BukkitCommandContext<S>>[]> executors;
 
   /**
    * Creates a new command with the given namespaced key.
@@ -33,7 +50,7 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @throws InvalidCommandNameException if the provided key is invalid
    */
   public Command(
-      final CommandAPI<BukkitCommandAPIConfig, CommandSender, Command, BukkitCommandContext> commandAPI,
+      final CommandAPI<BukkitCommandAPIConfig<S>, S, Command<S>, BukkitCommandContext<S>> commandAPI,
       final NamespacedKey key) {
     super(commandAPI);
     if (key == null) {
@@ -41,17 +58,20 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
     }
     this.key = key;
     withAliases(key.getKey());
+    this.executors = new EnumMap<>(ExecutorType.class);
   }
 
   public Command(
-      final CommandAPI<BukkitCommandAPIConfig, CommandSender, Command, BukkitCommandContext> commandAPI,
-      final String name) {
+      final CommandAPI<BukkitCommandAPIConfig<S>, S, Command<S>, BukkitCommandContext<S>> commandAPI,
+      String name) {
     super(commandAPI);
-    if (name == null || name.isEmpty()) {
+    name = StringUtils.prepareLowercase(name);
+    if (name == null) {
       throw new IllegalArgumentException("Command Name cannot be null or empty!");
     }
-    this.key = new NamespacedKey(commandAPI.config().commandPrefix(), StringUtils.prepareLowercase(name));
+    this.key = new NamespacedKey(commandAPI.config().commandPrefix(), name);
     withAliases(key.getKey());
+    this.executors = new EnumMap<>(ExecutorType.class);
   }
 
   /**
@@ -60,7 +80,7 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @return this command
    */
   @Override
-  public Command self() {
+  public Command<S> self() {
     return this;
   }
 
@@ -70,16 +90,16 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @param key the command key
    * @return a new simple command
    */
-  public static Command create(
-      final CommandAPI<BukkitCommandAPIConfig, CommandSender, Command, BukkitCommandContext> commandAPI,
+  public static <S extends CommandSender> Command<S> create(
+      final CommandAPI<BukkitCommandAPIConfig<S>, S, Command<S>, BukkitCommandContext<S>> commandAPI,
       final NamespacedKey key) {
-    return new Command(commandAPI, key);
+    return new Command<S>(commandAPI, key);
   }
 
-  public static Command create(
-      final CommandAPI<BukkitCommandAPIConfig, CommandSender, Command, BukkitCommandContext> commandAPI,
+  public static <S extends CommandSender> Command<S> create(
+      final CommandAPI<BukkitCommandAPIConfig<S>, S, Command<S>, BukkitCommandContext<S>> commandAPI,
       final String name) {
-    return new Command(commandAPI, name);
+    return new Command<S>(commandAPI, name);
   }
 
   /**
@@ -88,16 +108,16 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @param aliases the subcommand aliases
    * @return a new subcommand builder
    */
-  public static SubCommand<CommandSender> subcommand(
-      final CommandAPI<?, CommandSender, SubCommand<CommandSender>, ?> commandAPI,
+  public static <S extends CommandSender> SubCommand<S, BukkitCommandContext<S>> subcommand(
+      final CommandAPI<?, S, SubCommand<S, BukkitCommandContext<S>>, ?> commandAPI,
       final String... aliases) {
-    return new SubCommand<CommandSender>(commandAPI, aliases);
+    return new SubCommand<S, BukkitCommandContext<S>>(commandAPI, aliases);
   }
 
-  public static SubCommand<CommandSender> subcommand(
-      final CommandAPI<?, CommandSender, SubCommand<CommandSender>, ?> commandAPI,
+  public static <S extends CommandSender> SubCommand<S, BukkitCommandContext<S>> subcommand(
+      final CommandAPI<?, S, SubCommand<S, BukkitCommandContext<S>>, ?> commandAPI,
       final List<String> aliases) {
-    return new SubCommand<CommandSender>(commandAPI, aliases);
+    return new SubCommand<S, BukkitCommandContext<S>>(commandAPI, aliases);
   }
 
   /**
@@ -130,13 +150,111 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
     return key.getKey();
   }
 
+  public double cost() {
+    return cost;
+  }
+
+  public Command<S> withCost(final double cost) {
+    this.cost = Math.max(0, cost);
+    return self();
+  }
+
+  @Override
+  public void preProcess(final BukkitCommandContext<S> context) throws ProcessorException {
+    if (cost > 0.0D && context.sender() instanceof final Player player && BukkitEconomy.isEconomyAvailable()) {
+      if (!BukkitEconomy.hasFunds(player, cost)) {
+        final double balance = BukkitEconomy.getBalance(player);
+        context.sendMessage(ZenithProvider.config().commands.insufficientFundsMessage,
+            null, null, formatAmount(cost), formatAmount(balance));
+        throw ProcessorException.preProcessor(this, new CommandException((String) null));
+      }
+    }
+    super.preProcess(context);
+  }
+
+  @Override
+  public void postProcess(final BukkitCommandContext<S> context)
+      throws ProcessorException {
+    if (cost > 0.0D && context.sender() instanceof final Player player && BukkitEconomy.isEconomyAvailable()) {
+      if (!BukkitEconomy.withdraw(player, cost)) {
+        final double balance = BukkitEconomy.getBalance(player);
+        context.sendMessage(ZenithProvider.config().commands.insufficientFundsMessage,
+            null, null, formatAmount(cost), formatAmount(balance));
+      }
+    }
+    super.postProcess(context);
+  }
+
+  private static String formatAmount(final double amount) {
+    if (amount == (long) amount) {
+      return Long.toString((long) amount);
+    }
+    return String.format(java.util.Locale.ROOT, "%.2f", amount);
+  }
+
+  public boolean hasExecutors() {
+    return !executors.isEmpty();
+  }
+
+  public NormalExecutor<S, BukkitCommandContext<S>>[] executors(final ExecutorType type) {
+    return executors.get(type);
+  }
+
+  public EnumMap<ExecutorType, NormalExecutor<S, BukkitCommandContext<S>>[]> executors() {
+    return executors;
+  }
+
+  public Command<S> clearExecutors() {
+    if (executors != null) {
+      executors.clear();
+    }
+    return self();
+  }
+
+  @SuppressWarnings("unchecked")
+  protected Command<S> addExecutor(final ExecutorType type, final NormalExecutor<?, ?> executor) {
+    final NormalExecutor<S, BukkitCommandContext<S>> typed = (NormalExecutor<S, BukkitCommandContext<S>>) executor;
+    final NormalExecutor<S, BukkitCommandContext<S>>[] ex = executors.get(type);
+    if (ex == null || ex.length == 0) {
+      executors.put(type, (NormalExecutor<S, BukkitCommandContext<S>>[]) new NormalExecutor[] { typed });
+      return self();
+    }
+
+    final NormalExecutor<S, BukkitCommandContext<S>>[] newEx = (NormalExecutor<S, BukkitCommandContext<S>>[]) Array
+        .newInstance(
+            ex.getClass().getComponentType(),
+            ex.length + 1);
+    System.arraycopy(ex, 0, newEx, 0, ex.length);
+    newEx[ex.length] = typed;
+    executors.put(type, newEx);
+    return self();
+  }
+
+  public Command<S> executes(final CommandExecutor<? extends S, ? extends BukkitCommandContext<? extends S>> executor,
+      final ExecutorType... types) {
+    if (types == null || types.length == 0) {
+      addExecutor(ExecutorType.ALL, executor);
+    } else {
+      for (final ExecutorType type : types) {
+        addExecutor(type, executor);
+      }
+    }
+    return self();
+  }
+
+  @Override
+  public Command<S> executes(final CommandExecutor<S, BukkitCommandContext<S>> executor) {
+    addExecutor(ExecutorType.ALL, executor);
+    return self();
+  }
+
   /**
    * Registers an executor for player senders.
    *
    * @param executor the player command executor
    * @return this command
    */
-  public Command executesPlayer(final PlayerCommandExecutor executor) {
+  public Command<S> executesPlayer(final PlayerCommandExecutor executor) {
     addExecutor(ExecutorType.PLAYER, executor);
     return self();
   }
@@ -147,7 +265,7 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @param executor the entity command executor
    * @return this command
    */
-  public Command executesEntity(final EntityCommandExecutor executor) {
+  public Command<S> executesEntity(final EntityCommandExecutor executor) {
     addExecutor(ExecutorType.ENTITY, executor);
     return self();
   }
@@ -158,7 +276,7 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @param executor the command block executor
    * @return this command
    */
-  public Command executesCommandBlock(final CommandBlockExecutor executor) {
+  public Command<S> executesCommandBlock(final CommandBlockExecutor executor) {
     addExecutor(ExecutorType.BLOCK, executor);
     return self();
   }
@@ -169,7 +287,7 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @param executor the console command executor
    * @return this command
    */
-  public Command executesConsole(final ConsoleCommandExecutor executor) {
+  public Command<S> executesConsole(final ConsoleCommandExecutor executor) {
     addExecutor(ExecutorType.CONSOLE, executor);
     return self();
   }
@@ -180,7 +298,7 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @param executor the remote console command executor
    * @return this command
    */
-  public Command executesRemoteConsole(final RemoteConsoleCommandExecutor executor) {
+  public Command<S> executesRemoteConsole(final RemoteConsoleCommandExecutor executor) {
     addExecutor(ExecutorType.REMOTE, executor);
     return self();
   }
@@ -191,7 +309,7 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @param executor the native command executor
    * @return this command
    */
-  public Command executesNative(final NativeCommandExecutor executor) {
+  public Command<S> executesNative(final NativeCommandExecutor executor) {
     addExecutor(ExecutorType.NATIVE, executor);
     return self();
   }
@@ -202,7 +320,7 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @param executor the proxy command executor
    * @return this command
    */
-  public Command executesProxy(final ProxyCommandExecutor executor) {
+  public Command<S> executesProxy(final ProxyCommandExecutor executor) {
     addExecutor(ExecutorType.PROXY, executor);
     return self();
   }
@@ -214,7 +332,7 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
    * @return this command
    * @throws PlatformException if called on a non-Paper platform
    */
-  public Command executesFeedbackForwarding(final FeedbackForwardingExecutor executor) {
+  public Command<S> executesFeedbackForwarding(final FeedbackForwardingExecutor executor) {
     if (!ServerPlatform.isPaper()) {
       throw new PlatformException(
           "Attempted to use a FeedbackForwardingCommandExecutor on a non-paper platform ("
@@ -224,9 +342,40 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
     return self();
   }
 
+  protected NormalExecutor<S, BukkitCommandContext<S>>[] resolveExecutors(
+      final BukkitCommandContext<S> context) {
+    NormalExecutor<S, BukkitCommandContext<S>>[] ex = executors(getExecutorType(context.sender()));
+    if (ex == null) {
+      ex = executors(ExecutorType.NATIVE);
+    }
+    if (ex == null) {
+      ex = executors(ExecutorType.ALL);
+    }
+    return ex;
+  }
+
+  private static ExecutorType getExecutorType(final CommandSender sender) {
+    if (sender == null) {
+      return ExecutorType.ALL;
+    } else if (sender instanceof Player) {
+      return ExecutorType.PLAYER;
+    } else if (sender instanceof Entity) {
+      return ExecutorType.ENTITY;
+    } else if (sender instanceof ConsoleCommandSender) {
+      return ExecutorType.CONSOLE;
+    } else if (sender instanceof BlockCommandSender) {
+      return ExecutorType.BLOCK;
+    } else if (sender instanceof ProxiedCommandSender) {
+      return ExecutorType.PROXY;
+    } else if (sender instanceof RemoteConsoleCommandSender) {
+      return ExecutorType.REMOTE;
+    }
+    return ExecutorType.ALL;
+  }
+
   @Override
   public int hashCode() {
-    return 31 * super.hashCode() + key.hashCode();
+    return 31 * super.hashCode() + Objects.hash(key, cost);
   }
 
   @Override
@@ -237,21 +386,14 @@ public class Command extends AbstractCommand<Command, CommandSender> implements 
     if (obj == null || !super.equals(obj) || getClass() != obj.getClass()) {
       return false;
     }
-    final Command other = (Command) obj;
-    if (key == null) {
-      if (other.key != null) {
-        return false;
-      }
-    } else if (!key.equals(other.key)) {
-      return false;
-    }
-    return true;
+    final Command<?> other = (Command<?>) obj;
+    return Double.compare(cost, other.cost) == 0 && Objects.equals(key, other.key);
   }
 
   @Override
   public String toString() {
     return "Command [key=" + key + ", aliases=" + aliases + ", arguments=" + arguments + ", subcommands=" + subcommands
         + ", shortDescription=" + shortDescription + ", usageDescription=" + Arrays.toString(usageDescription)
-        + ", cooldown=" + cooldown + ", delay=" + delay + "]";
+        + ", cost=" + cost + ", cooldown=" + cooldown + ", delay=" + delay + "]";
   }
 }

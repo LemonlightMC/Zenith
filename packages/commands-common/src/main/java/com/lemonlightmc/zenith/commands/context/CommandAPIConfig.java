@@ -10,8 +10,7 @@ import com.lemonlightmc.zenith.commands.suggestions.SuggestionProvider;
 public abstract class CommandAPIConfig<C extends CommandAPIConfig<C, S, CTX>, S, CTX extends CommandContext<S, CTX>> {
 
     private final Class<S> sourceClass;
-    @SuppressWarnings("rawtypes")
-    private CommandSourceMapper sourceMapper = CommandSourceMapper.identity();
+    private CommandSourceMapper<S, ?> sourceMapper = CommandSourceMapper.identity();
     private CommandContextFactory<S, CTX> contextFactory;
     private SuggestionProvider<S, CTX> defaultSuggestionProvider = (info) -> List.of();
 
@@ -32,15 +31,12 @@ public abstract class CommandAPIConfig<C extends CommandAPIConfig<C, S, CTX>, S,
         return sourceClass;
     }
 
-    @SuppressWarnings("rawtypes")
-
-    public CommandSourceMapper sourceMapper() {
-        return sourceMapper;
+    @SuppressWarnings("unchecked")
+    public <T extends S> CommandSourceMapper<S, T> sourceMapper() {
+        return (CommandSourceMapper<S, T>) sourceMapper;
     }
 
-    @SuppressWarnings("rawtypes")
-
-    public C sourceMapper(final CommandSourceMapper mapper) {
+    public <T extends S> C sourceMapper(final CommandSourceMapper<S, T> mapper) {
         this.sourceMapper = mapper;
         return self();
     }

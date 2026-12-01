@@ -9,6 +9,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandArguments;
+import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 import com.lemonlightmc.zenith.commands.executors.Executors.*;
 
@@ -17,12 +18,35 @@ import com.lemonlightmc.zenith.commands.executors.Executors.*;
  * sender types.
  */
 public class BukkitExecutors {
+  public enum ExecutorType {
+    ALL,
+
+    PLAYER,
+
+    ENTITY,
+
+    CONSOLE,
+
+    BLOCK,
+
+    // NativeProxyCommandSender
+    PROXY,
+
+    // NativeProxyCommandSender (always)
+    NATIVE,
+
+    // RemoteConsoleCommandSender
+    REMOTE,
+
+    // Paper's FeedbackForwardingSender
+    FEEDBACK_FORWARDING,
+  }
 
   /**
    * Executor for commands run by a {@link Player}.
    */
   @FunctionalInterface
-  public interface PlayerCommandExecutor extends NormalExecutor<Player> {
+  public interface PlayerCommandExecutor extends NormalExecutor<Player, BukkitCommandContext<Player>> {
 
     /**
      * Executes the command for a player source.
@@ -32,14 +56,13 @@ public class BukkitExecutors {
      * @throws CommandException if command execution fails
      */
     @Override
-    void run(CommandContext<Player> source, CommandArguments args) throws CommandException;
+    void run(BukkitCommandContext<Player> source, CommandArguments args) throws CommandException;
 
     /**
      * Returns the executor type for player commands.
      *
      * @return {@link ExecutorType#PLAYER}
      */
-    @Override
     default ExecutorType getType() {
       return ExecutorType.PLAYER;
     }
@@ -50,7 +73,7 @@ public class BukkitExecutors {
    */
   @FunctionalInterface
   public interface EntityCommandExecutor
-      extends NormalExecutor<Entity> {
+      extends NormalExecutor<Entity, BukkitCommandContext<Entity>> {
 
     /**
      * Executes the command for an entity source.
@@ -60,14 +83,13 @@ public class BukkitExecutors {
      * @throws CommandException if command execution fails
      */
     @Override
-    void run(CommandContext<Entity> source, CommandArguments args) throws CommandException;
+    void run(BukkitCommandContext<Entity> source, CommandArguments args) throws CommandException;
 
     /**
      * Returns the executor type for entity commands.
      *
      * @return {@link ExecutorType#ENTITY}
      */
-    @Override
     default ExecutorType getType() {
       return ExecutorType.ENTITY;
     }
@@ -78,7 +100,7 @@ public class BukkitExecutors {
    */
   @FunctionalInterface
   public interface CommandBlockExecutor
-      extends NormalExecutor<BlockCommandSender> {
+      extends NormalExecutor<BlockCommandSender, BukkitCommandContext<BlockCommandSender>> {
 
     /**
      * Executes the command for a command block source.
@@ -88,7 +110,7 @@ public class BukkitExecutors {
      * @throws CommandException if command execution fails
      */
     @Override
-    void run(CommandContext<BlockCommandSender> source, CommandArguments args)
+    void run(BukkitCommandContext<BlockCommandSender> source, CommandArguments args)
         throws CommandException;
 
     /**
@@ -96,7 +118,6 @@ public class BukkitExecutors {
      *
      * @return {@link ExecutorType#BLOCK}
      */
-    @Override
     default ExecutorType getType() {
       return ExecutorType.BLOCK;
     }
@@ -107,7 +128,7 @@ public class BukkitExecutors {
    */
   @FunctionalInterface
   public interface ConsoleCommandExecutor
-      extends NormalExecutor<ConsoleCommandSender> {
+      extends NormalExecutor<ConsoleCommandSender, BukkitCommandContext<ConsoleCommandSender>> {
 
     /**
      * Executes the command for a console source.
@@ -117,7 +138,7 @@ public class BukkitExecutors {
      * @throws CommandException if command execution fails
      */
     @Override
-    abstract void run(CommandContext<ConsoleCommandSender> source, CommandArguments args)
+    abstract void run(BukkitCommandContext<ConsoleCommandSender> source, CommandArguments args)
         throws CommandException;
 
     /**
@@ -125,7 +146,6 @@ public class BukkitExecutors {
      *
      * @return {@link ExecutorType#CONSOLE}
      */
-    @Override
     default ExecutorType getType() {
       return ExecutorType.CONSOLE;
     }
@@ -137,7 +157,7 @@ public class BukkitExecutors {
   @FunctionalInterface
   public interface RemoteConsoleCommandExecutor
       extends
-      NormalExecutor<RemoteConsoleCommandSender> {
+      NormalExecutor<RemoteConsoleCommandSender, BukkitCommandContext<RemoteConsoleCommandSender>> {
 
     /**
      * Executes the command for a remote console source.
@@ -147,7 +167,7 @@ public class BukkitExecutors {
      * @throws CommandException if command execution fails
      */
     @Override
-    void run(CommandContext<RemoteConsoleCommandSender> source, CommandArguments args)
+    void run(BukkitCommandContext<RemoteConsoleCommandSender> source, CommandArguments args)
         throws CommandException;
 
     /**
@@ -155,7 +175,6 @@ public class BukkitExecutors {
      *
      * @return {@link ExecutorType#REMOTE}
      */
-    @Override
     default ExecutorType getType() {
       return ExecutorType.REMOTE;
     }
@@ -167,7 +186,7 @@ public class BukkitExecutors {
   @FunctionalInterface
   public interface FeedbackForwardingExecutor
       extends
-      NormalExecutor<CommandSender> {
+      NormalExecutor<CommandSender, BukkitCommandContext<CommandSender>> {
 
     /**
      * Executes the command for a feedback-forwarding source.
@@ -176,14 +195,13 @@ public class BukkitExecutors {
      * @param args   the parsed command arguments
      */
     @Override
-    void run(CommandContext<CommandSender> source, CommandArguments args);
+    void run(BukkitCommandContext<CommandSender> source, CommandArguments args);
 
     /**
      * Returns the executor type for feedback-forwarding commands.
      *
      * @return {@link ExecutorType#FEEDBACK_FORWARDING}
      */
-    @Override
     default ExecutorType getType() {
       return ExecutorType.FEEDBACK_FORWARDING;
     }
@@ -194,7 +212,7 @@ public class BukkitExecutors {
    */
   @FunctionalInterface
   public interface ProxyCommandExecutor
-      extends NormalExecutor<ProxiedCommandSender> {
+      extends NormalExecutor<ProxiedCommandSender, BukkitCommandContext<ProxiedCommandSender>> {
 
     /**
      * Executes the command for a proxied source.
@@ -204,14 +222,13 @@ public class BukkitExecutors {
      * @throws CommandException if command execution fails
      */
     @Override
-    void run(CommandContext<ProxiedCommandSender> source, CommandArguments args) throws CommandException;
+    void run(BukkitCommandContext<ProxiedCommandSender> source, CommandArguments args) throws CommandException;
 
     /**
      * Returns the executor type for proxied commands.
      *
      * @return {@link ExecutorType#PROXY}
      */
-    @Override
     default ExecutorType getType() {
       return ExecutorType.PROXY;
     }
@@ -222,7 +239,7 @@ public class BukkitExecutors {
    */
   @FunctionalInterface
   public interface NativeCommandExecutor
-      extends NormalExecutor<ProxiedCommandSender> {
+      extends NormalExecutor<ProxiedCommandSender, BukkitCommandContext<ProxiedCommandSender>> {
 
     /**
      * Executes the command for a native proxied source.
@@ -232,14 +249,13 @@ public class BukkitExecutors {
      * @throws CommandException if command execution fails
      */
     @Override
-    void run(CommandContext<ProxiedCommandSender> source, CommandArguments args) throws CommandException;
+    void run(BukkitCommandContext<ProxiedCommandSender> source, CommandArguments args) throws CommandException;
 
     /**
      * Returns the executor type for native commands.
      *
      * @return {@link ExecutorType#NATIVE}
      */
-    @Override
     default ExecutorType getType() {
       return ExecutorType.NATIVE;
     }

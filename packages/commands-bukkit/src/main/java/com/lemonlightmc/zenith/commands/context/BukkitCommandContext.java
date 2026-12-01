@@ -13,14 +13,15 @@ import com.lemonlightmc.zenith.commands.executors.CommandContext;
 import com.lemonlightmc.zenith.commands.executors.AbstractCommand;
 import com.lemonlightmc.zenith.utils.WorldUtils;
 
-public class BukkitCommandContext extends CommandContext<CommandSender, BukkitCommandContext> {
+public class BukkitCommandContext<S extends CommandSender> extends CommandContext<S, BukkitCommandContext<S>> {
 
     private final Player player;
     private Entity entity;
     private Location location;
 
-    public BukkitCommandContext(final AbstractCommand<?, CommandSender, BukkitCommandContext> cmd, final String label,
-            final CommandSender sender) {
+    public BukkitCommandContext(final AbstractCommand<?, S, BukkitCommandContext<S>> cmd,
+            final String label,
+            final S sender) {
         super(cmd, label, sender);
         if (sender instanceof final Player player2) {
             this.player = player2;
@@ -31,8 +32,9 @@ public class BukkitCommandContext extends CommandContext<CommandSender, BukkitCo
         this.entity = WorldUtils.getEntity(sender);
     }
 
-    public BukkitCommandContext(final AbstractCommand<?, CommandSender, BukkitCommandContext> cmd, final String label,
-            final CommandSender sender,
+    public BukkitCommandContext(final AbstractCommand<?, S, BukkitCommandContext<S>> cmd,
+            final String label,
+            final S sender,
             final Player player) {
         super(cmd, label, sender);
         if (player != null) {
@@ -44,9 +46,10 @@ public class BukkitCommandContext extends CommandContext<CommandSender, BukkitCo
         }
     }
 
-    public static BukkitCommandContext create(final AbstractCommand<?, CommandSender, BukkitCommandContext> cmd,
-            final String label, final CommandSender sender) {
-        return new BukkitCommandContext(cmd, label, sender);
+    public static <S extends CommandSender> BukkitCommandContext<S> create(
+            final AbstractCommand<?, S, BukkitCommandContext<S>> cmd,
+            final String label, final S sender) {
+        return new BukkitCommandContext<S>(cmd, label, sender);
     }
 
     @Override
@@ -55,13 +58,13 @@ public class BukkitCommandContext extends CommandContext<CommandSender, BukkitCo
     }
 
     @Override
-    public BukkitCommandContext copyFor(final CommandSender newSender) {
-        return new BukkitCommandContext(cmd, label, newSender);
+    public <T extends S> BukkitCommandContext<S> copyFor(final T newSender) {
+        return new BukkitCommandContext<S>((AbstractCommand<?, S, BukkitCommandContext<S>>) cmd, label, newSender);
     }
 
     @Override
-    public BukkitCommandContext copy() {
-        return new BukkitCommandContext(cmd, label, sender);
+    public BukkitCommandContext<S> copy() {
+        return new BukkitCommandContext<S>(cmd, label, sender);
     }
 
     @Override
@@ -81,6 +84,7 @@ public class BukkitCommandContext extends CommandContext<CommandSender, BukkitCo
      * @return {@code true} if the sender has permission or no permission is
      *         required; {@code false} otherwise
      */
+    @Override
     public boolean isPlayer() {
         return player != null;
     }
@@ -97,6 +101,7 @@ public class BukkitCommandContext extends CommandContext<CommandSender, BukkitCo
         return entity;
     }
 
+    @Override
     public UUID uuid() {
         return this.isConsole() ? CONSOLE_UUID : this.player().getUniqueId();
     }

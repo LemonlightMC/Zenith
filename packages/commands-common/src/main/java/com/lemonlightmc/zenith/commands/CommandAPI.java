@@ -334,13 +334,12 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
                         return config.contextFactory();
                 }
 
-                public B sourceMapper(final CommandSourceMapper<S, ?> sourceMapper) {
+                public <T extends S> B sourceMapper(final CommandSourceMapper<S, T> sourceMapper) {
                         config.sourceMapper(sourceMapper);
                         return self();
                 }
 
-                @SuppressWarnings("unchecked")
-                public CommandSourceMapper<S, ?> sourceMapper() {
+                public <T extends S> CommandSourceMapper<S, T> sourceMapper() {
                         return config.sourceMapper();
                 }
 

@@ -5,20 +5,12 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.bukkit.command.BlockCommandSender;
-import org.bukkit.command.CommandSender;
-import org.bukkit.command.ConsoleCommandSender;
-import org.bukkit.command.ProxiedCommandSender;
-import org.bukkit.command.RemoteConsoleCommandSender;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
 
 import com.lemonlightmc.zenith.ZenithConfig;
 import com.lemonlightmc.zenith.ZenithProvider;
 
 import com.lemonlightmc.zenith.additive.StringUtils;
 import com.lemonlightmc.zenith.additive.logger.GlobalLogger;
-import com.lemonlightmc.zenith.commands.SubCommand;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandArguments;
 import com.lemonlightmc.zenith.commands.argumentsbase.ParsedArgument;
@@ -26,123 +18,16 @@ import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
 import com.lemonlightmc.zenith.commands.context.CommandContextFactory;
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 import com.lemonlightmc.zenith.commands.exceptions.CommandSyntaxException;
-import com.lemonlightmc.zenith.commands.executors.Executors.ExecutorType;
 import com.lemonlightmc.zenith.commands.suggestions.SuggestionInfo;
 import com.lemonlightmc.zenith.commands.suggestions.Suggestions;
 
-public class CommandHandler<S, CTX extends CommandContext<S>> {
+public class CommandHandler<S, CTX extends CommandContext<S, CTX>> {
   public static final int DEFAULT_MAX_TABCOMPLETIONS = 128;
-
-  private static volatile Object vault;
-  private static volatile boolean vaultAttempted;
 
   private final CommandContextFactory<S, CTX> sourceFactory;
 
   public CommandHandler(final CommandContextFactory<S, CTX> sourceFactory) {
     this.sourceFactory = sourceFactory;
-  }
-
-  private static Object getVault() {
-    final Object current = vault;
-    if (current != null) {
-      return current;
-    }
-    return discoverVault();
-  }
-
-  private static synchronized Object discoverVault() {
-    if (vault != null || vaultAttempted) {
-      return vault;
-    }
-    vaultAttempted = true;
-    try {
-      final Class<?> cls = Class.forName("com.lemonlightmc.zenith.integrations.vault.SimpleVault");
-      final boolean hasVault = (boolean) cls.getMethod("hasVault").invoke(null);
-      if (hasVault) {
-        final Object created = cls.getMethod("create").invoke(null);
-        final Object economy = cls.getMethod("getEconomy").invoke(created);
-        if (economy != null) {
-          vault = created;
-        }
-      }
-    } catch (final Throwable ignored) {
-      // Vault/Integrations not available
-    }
-    return vault;
-  }
-
-  public static boolean isEconomyAvailable() {
-    final Object v = getVault();
-    if (v == null) {
-      return false;
-    }
-    try {
-      return v.getClass().getMethod("getEconomy").invoke(v) != null;
-    } catch (final Throwable ignored) {
-      return false;
-    }
-  }
-
-  public static boolean hasFunds(final Player player, final double amount) {
-    final Object v = getVault();
-    if (v == null || player == null) {
-      return false;
-    }
-    try {
-      final Object economy = v.getClass().getMethod("getEconomy").invoke(v);
-      if (economy == null) {
-        return false;
-      }
-      return (boolean) v.getClass().getMethod("checkMoney", Player.class, double.class).invoke(v, player, amount);
-    } catch (final Throwable ignored) {
-      return false;
-    }
-  }
-
-  public static double getBalance(final Player player) {
-    final Object v = getVault();
-    if (v == null || player == null) {
-      return 0.0D;
-    }
-    try {
-      final Object economy = v.getClass().getMethod("getEconomy").invoke(v);
-      if (economy == null) {
-        return 0.0D;
-      }
-      final Object money = v.getClass().getMethod("getMoney", org.bukkit.OfflinePlayer.class).invoke(v, player);
-      if (money instanceof final java.math.BigDecimal bd) {
-        return bd.doubleValue();
-      }
-      return 0.0D;
-    } catch (final Throwable ignored) {
-      return 0.0D;
-    }
-  }
-
-  public static boolean withdraw(final Player player, final double amount) {
-    final Object v = getVault();
-    if (v == null || player == null) {
-      return false;
-    }
-    try {
-      final Object economy = v.getClass().getMethod("getEconomy").invoke(v);
-      if (economy == null) {
-        return false;
-      }
-      final boolean has = (boolean) v.getClass().getMethod("checkMoney", Player.class, double.class)
-          .invoke(v, player, amount);
-      if (!has) {
-        return false;
-      }
-      final Object response = v.getClass().getMethod("removeMoney", Player.class, double.class)
-          .invoke(v, player, amount);
-      if (response == null) {
-        return false;
-      }
-      return (boolean) response.getClass().getMethod("transactionSuccess").invoke(response);
-    } catch (final Throwable ignored) {
-      return false;
-    }
   }
 
   private static int maxTabCompletions() {
@@ -178,7 +63,7 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
     }
   }
 
-  public CTX createCommandSource(final AbstractCommand<?, S> cmd, final String label, final S sender) {
+  public CTX createCommandSource(final AbstractCommand<?, S, CTX> cmd, final String label, final S sender) {
     if (sender == null) {
       throw new IllegalArgumentException("Command Sender cannot be null");
     }
@@ -216,11 +101,11 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
 
   public void run(final CTX context, final String[] args) {
     try {
-      final CommandArguments cmdArgs = parse(context.command(), context, args == null ? new String[0] : args);
+      final CommandArguments cmdArgs = args == null ? CommandArguments.EMPTY : parse(context, args);
       if (cmdArgs == null) {
         return;
       }
-      context.command().run(context.command(), cmdArgs, 0, getExecutorType(context.sender()));
+      context.command().run(context, cmdArgs, 0);
     } catch (final CommandException ex) {
       throw ex;
     } catch (final Throwable ex) {
@@ -243,19 +128,19 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
       if (!context.command().checkRequirements(context)) {
         return List.of();
       }
-      final CommandArguments cmdArgs = parse(context.command(), context, args);
+      final CommandArguments cmdArgs = args == null ? CommandArguments.EMPTY : parse(context, args);
       if (cmdArgs == null) {
         return List.of();
       }
       final String token = args.length > 0 ? args[args.length - 1] : "";
-      final SuggestionInfo<S> info = new SuggestionInfo<S>(context, cmdArgs, token);
+      final SuggestionInfo<S, CTX> info = new SuggestionInfo<S, CTX>(context, cmdArgs, token);
 
-      final List<Suggestions<S>> temp = context.command().tabComplete(info, 0);
+      final List<Suggestions<S, CTX>> temp = context.command().tabComplete(info, 0);
       if (temp == null) {
         return List.of();
       }
       final List<String> tabCompletions = new ArrayList<>();
-      for (final Suggestions<S> suggestion : temp) {
+      for (final Suggestions<S, CTX> suggestion : temp) {
         if (suggestion != null) {
           final Collection<String> list = suggestion.suggest(info);
           if (list != null && !list.isEmpty()) {
@@ -283,19 +168,19 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
     }
   }
 
-  private CommandArguments parse(AbstractCommand<?, S> thisCmd, final CommandContext<S> source,
-      final String[] args) {
+  private CommandArguments parse(final CTX context, final String[] args) {
     final StringReader reader = new StringReader(String.join(" ", args));
     int i = 0;
+    AbstractCommand<?, S, CTX> thisCmd = context.command();
     while (i++ < args.length) {
-      final SubCommand<S> sub = thisCmd.getSubcommand(args[i]);
+      final AbstractCommand<?, S, CTX> sub = thisCmd.getSubcommand(args[i]);
       if (sub == null) {
         break;
       }
-      if (!sub.checkRequirements(source)) {
+      if (!sub.checkRequirements(context)) {
         final String requirementFailedMessage = requirementFailedMessage();
         if (requirementFailedMessage != null) {
-          source.sendMessage(requirementFailedMessage);
+          context.sendMessage(requirementFailedMessage);
         }
         return null;
       }
@@ -304,24 +189,24 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
     }
 
     final Map<String, ParsedArgument> parsedArgs = new LinkedHashMap<>();
-    for (final Argument<?, ?, S> arg : thisCmd.arguments()) {
-      if (!arg.checkRequirements(source)) {
+    for (int j = 0; j < thisCmd.arguments().size(); j++) {
+      Argument<?, ?, S, CTX> arg = thisCmd.arguments().get(i);
+
+      if (!arg.checkRequirements(context)) {
         final String requirementFailedMessage = requirementFailedMessage();
         if (requirementFailedMessage != null) {
-          source.sendMessage(requirementFailedMessage);
+          context.sendMessage(requirementFailedMessage);
         }
         return null;
       }
-
       reader.skipWhitespace();
-      final Object value = _parseArg(reader, source, arg);
-      parsedArgs.put(arg.name(), new ParsedArgument(arg.name(), reader.getLastRead(), value));
+      final Object value = _parseArg(reader, context, arg);
+      parsedArgs.put(arg.name(), new ParsedArgument(arg.name(), i, reader.getLastRead(), value));
     }
     return new CommandArguments(parsedArgs, reader.getString());
   }
 
-  private Object _parseArg(final StringReader reader, final CommandContext<S> source,
-      final Argument<?, ?, S> arg) {
+  private Object _parseArg(final StringReader reader, final CTX source, final Argument<?, ?, S, CTX> arg) {
     reader.point();
     try {
       final Object value = arg.parseArgument(source, reader, arg.name());
@@ -350,7 +235,7 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
     return string.regionMatches(true, 0, prefix, 0, prefix.length());
   }
 
-  public boolean shouldHandle(final AbstractCommand<?, S> cmd, final S sender, final String label) {
+  public boolean shouldHandle(final AbstractCommand<?, S, CTX> cmd, final S sender, final String label) {
     if (sender == null || cmd == null) {
       return false;
     }
@@ -371,31 +256,5 @@ public class CommandHandler<S, CTX extends CommandContext<S>> {
     return (name != null && name.equals(normalized))
         || cmd.aliases().contains(normalized)
         || cmd.aliases().contains(label);
-  }
-
-  /**
-   * Resolves the executor type for a command sender.
-   *
-   * @param sender the command sender to inspect
-   * @return the matching executor type, or {@link ExecutorType#ALL} if unknown or
-   *         {@code null}
-   */
-  public static ExecutorType getExecutorType(final CommandSender sender) {
-    if (sender == null) {
-      return ExecutorType.ALL;
-    } else if (sender instanceof Player) {
-      return ExecutorType.PLAYER;
-    } else if (sender instanceof Entity) {
-      return ExecutorType.ENTITY;
-    } else if (sender instanceof ConsoleCommandSender) {
-      return ExecutorType.CONSOLE;
-    } else if (sender instanceof BlockCommandSender) {
-      return ExecutorType.BLOCK;
-    } else if (sender instanceof ProxiedCommandSender) {
-      return ExecutorType.PROXY;
-    } else if (sender instanceof RemoteConsoleCommandSender) {
-      return ExecutorType.REMOTE;
-    }
-    return ExecutorType.ALL;
   }
 }

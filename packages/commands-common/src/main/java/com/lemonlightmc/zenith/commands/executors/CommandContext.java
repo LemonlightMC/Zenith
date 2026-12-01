@@ -44,6 +44,22 @@ public abstract class CommandContext<S, CTX extends CommandContext<S, CTX>> {
     public abstract boolean hasPermission(final String perm);
 
     /**
+     * Returns whether this context originated from a player sender.
+     *
+     * @return {@code true} if the sender is a player
+     */
+    public abstract boolean isPlayer();
+
+    /**
+     * Returns the UUID associated with this sender. Player contexts should return
+     * the player's UUID; non-player contexts should return
+     * {@link #CONSOLE_UUID}.
+     *
+     * @return the sender UUID
+     */
+    public abstract UUID uuid();
+
+    /**
      * Creates a copy of this source for a different sender while preserving
      * location and entity context.
      *

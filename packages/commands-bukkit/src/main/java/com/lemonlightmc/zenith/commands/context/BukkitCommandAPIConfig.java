@@ -2,19 +2,21 @@ package com.lemonlightmc.zenith.commands.context;
 
 import org.bukkit.command.CommandSender;
 
-public class BukkitCommandAPIConfig
-        extends CommandAPIConfig<BukkitCommandAPIConfig, CommandSender, BukkitCommandContext> {
+public class BukkitCommandAPIConfig<S extends CommandSender>
+        extends CommandAPIConfig<BukkitCommandAPIConfig<S>, S, BukkitCommandContext<S>> {
 
     private long cost = 0;
 
-    public BukkitCommandAPIConfig(Class<CommandSender> sourceClass,
-            CommandContextFactory<CommandSender, BukkitCommandContext> contextFactory) {
-        super(sourceClass != null ? sourceClass : CommandSender.class,
+    @SuppressWarnings("unchecked")
+    public BukkitCommandAPIConfig(Class<S> sourceClass,
+            CommandContextFactory<S, BukkitCommandContext<S>> contextFactory) {
+        super(sourceClass != null ? sourceClass
+                : (Class<S>) CommandSender.class,
                 contextFactory != null ? contextFactory : BukkitCommandContext::create);
     }
 
     @Override
-    public BukkitCommandAPIConfig self() {
+    public BukkitCommandAPIConfig<S> self() {
         return this;
     }
 
@@ -22,7 +24,7 @@ public class BukkitCommandAPIConfig
         return cost;
     }
 
-    public BukkitCommandAPIConfig cost(long cost) {
+    public BukkitCommandAPIConfig<S> cost(long cost) {
         this.cost = cost;
         return self();
     }

@@ -1,6 +1,5 @@
 package com.lemonlightmc.zenith.commands.executors;
 
-import com.lemonlightmc.zenith.ZenithConfig;
 import com.lemonlightmc.zenith.ZenithProvider;
 import com.lemonlightmc.zenith.actions.common.ActionContext;
 import com.lemonlightmc.zenith.actions.common.Condition;
@@ -9,7 +8,6 @@ import com.lemonlightmc.zenith.actions.bukkit.Conditions;
 import com.lemonlightmc.zenith.additive.StringUtils;
 import com.lemonlightmc.zenith.additive.time.PolyTimeUnit;
 import com.lemonlightmc.zenith.commands.CommandAPI;
-import com.lemonlightmc.zenith.commands.SubCommand;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandArguments;
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
@@ -17,16 +15,19 @@ import com.lemonlightmc.zenith.commands.exceptions.DuplicateArgumentException;
 import com.lemonlightmc.zenith.commands.exceptions.GreedyArgumentException;
 import com.lemonlightmc.zenith.commands.exceptions.MissingCommandExecutorException;
 import com.lemonlightmc.zenith.commands.exceptions.OptionalArgumentException;
-import com.lemonlightmc.zenith.commands.executors.Executors.ExecutorType;
+import com.lemonlightmc.zenith.commands.exceptions.ProcessorException;
+import com.lemonlightmc.zenith.commands.executors.Executors.CommandExecutor;
 import com.lemonlightmc.zenith.commands.executors.Executors.NormalExecutor;
 import com.lemonlightmc.zenith.commands.suggestions.SuggestionInfo;
 import com.lemonlightmc.zenith.commands.suggestions.Suggestions;
 import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
 import com.lemonlightmc.zenith.utils.CooldownStore;
 
+import java.lang.reflect.Executable;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,20 +35,18 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
-
-public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
-    extends Executable<T, S> {
+public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, CTX extends CommandContext<S, CTX>> {
 
   protected List<String> aliases = new ArrayList<>();
-  protected List<Argument<?, ?, S>> arguments = new ArrayList<>();
+  protected List<Argument<?, ?, S, CTX>> arguments = new ArrayList<>();
   protected boolean hasOptional = false;
 
   // per alias mapping - keep initalialized to null when empty
-  protected Map<String, SubCommand<S>> subcommands = null;
+  protected Map<String, AbstractCommand<?, S, CTX>> subcommands = null;
   // keep initalialized to null when empty
   protected ConditionSet requirements = null;
+  private final List<CommandProcessor<S, CTX>> preProcessors = new ArrayList<>();
+  private final List<CommandProcessor<S, CTX>> postProcessors = new ArrayList<>();
 
   protected String shortDescription;
   protected String fullDescription;
@@ -77,10 +76,15 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     withAliases(aliases);
   }
 
-  @Override
   public abstract T self();
 
   public abstract String name();
+
+  protected abstract NormalExecutor<? extends S, CTX>[] resolveExecutors(final CTX context);
+
+  public abstract boolean hasExecutors();
+
+  public abstract T executes(final CommandExecutor<S, CTX> executor);
 
   // ============ Usage ============
   public String shortDescription() {
@@ -391,7 +395,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return requirements;
   }
 
-  public boolean checkRequirements(final CommandContext<S> source) {
+  public boolean checkRequirements(final CTX source) {
     if (requirements == null) {
       return true;
     }
@@ -399,14 +403,14 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   // ============ Arguments ============
-  public T withArguments(final Argument<?, ?, S> arg, final Boolean optional) {
+  public T withArguments(final Argument<?, ?, S, CTX> arg, final Boolean optional) {
     if (arg == null) {
       return self();
     }
     if (!arguments.isEmpty() && arguments.get(arguments.size() - 1).type().isGreedy()) {
       throw new GreedyArgumentException(arg.name(), GreedyArgumentException.buildArgsStr(arguments));
     }
-    for (final Argument<?, ?, S> tempArg : arguments) {
+    for (final Argument<?, ?, S, CTX> tempArg : arguments) {
       if (tempArg.name().equals(arg.name())) {
         throw new DuplicateArgumentException(arg.name());
       }
@@ -419,7 +423,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     if (arg.isOptional()) {
       hasOptional = true;
     } else if (seenOptional) {
-      final Argument<?, ?, S> lastOptional = arguments.stream().filter(Argument::isOptional).reduce((a, b) -> b)
+      final Argument<?, ?, S, CTX> lastOptional = arguments.stream().filter(Argument::isOptional).reduce((a, b) -> b)
           .orElse(null);
       if (lastOptional != null) {
         throw new OptionalArgumentException(arg.name(), lastOptional.name());
@@ -434,60 +438,60 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   @SafeVarargs
-  public final T withArguments(final Argument<?, ?, S>... args) {
+  public final T withArguments(final Argument<?, ?, S, CTX>... args) {
     if (args == null || args.length == 0) {
       return self();
     }
-    for (final Argument<?, ?, S> arg : args) {
+    for (final Argument<?, ?, S, CTX> arg : args) {
       withArguments(arg, null);
     }
     return self();
   }
 
-  public T withArguments(final Collection<Argument<?, ?, S>> args) {
+  public T withArguments(final Collection<Argument<?, ?, S, CTX>> args) {
     if (args == null || args.isEmpty()) {
       return self();
     }
-    for (final Argument<?, ?, S> arg : args) {
+    for (final Argument<?, ?, S, CTX> arg : args) {
       withArguments(arg, null);
     }
     return self();
   }
 
-  public T withArguments(final Collection<Argument<?, ?, S>> args, final boolean optional) {
+  public T withArguments(final Collection<Argument<?, ?, S, CTX>> args, final boolean optional) {
     if (args == null || args.isEmpty()) {
       return self();
     }
-    for (final Argument<?, ?, S> arg : args) {
+    for (final Argument<?, ?, S, CTX> arg : args) {
       withArguments(arg, optional);
     }
     return self();
   }
 
-  public T withArguments(final Argument<?, ?, S>[] args, final boolean optional) {
+  public T withArguments(final Argument<?, ?, S, CTX>[] args, final boolean optional) {
     if (args == null || args.length == 0) {
       return self();
     }
-    for (final Argument<?, ?, S> arg : args) {
+    for (final Argument<?, ?, S, CTX> arg : args) {
       withArguments(arg, optional);
     }
     return self();
   }
 
-  public T withOptionalArguments(final Collection<Argument<?, ?, S>> args) {
+  public T withOptionalArguments(final Collection<Argument<?, ?, S, CTX>> args) {
     return withArguments(args, true);
   }
 
   @SafeVarargs
-  public final T withOptionalArguments(final Argument<?, ?, S>... args) {
+  public final T withOptionalArguments(final Argument<?, ?, S, CTX>... args) {
     return withArguments(args, true);
   }
 
-  public T setArguments(final List<Argument<?, ?, S>> args) {
+  public T setArguments(final List<Argument<?, ?, S, CTX>> args) {
     arguments.clear();
     hasOptional = false;
     if (args != null && !args.isEmpty()) {
-      for (final Argument<?, ?, S> arg : args) {
+      for (final Argument<?, ?, S, CTX> arg : args) {
         withArguments(arg, null);
       }
     }
@@ -495,7 +499,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   @SuppressWarnings("unchecked")
-  public boolean hasArguments(final Argument<?, ?, S>... args) {
+  public boolean hasArguments(final Argument<?, ?, S, CTX>... args) {
     return args != null && args.length != 0 && arguments.containsAll(List.of(args));
   }
 
@@ -503,13 +507,13 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return !arguments.isEmpty();
   }
 
-  public List<Argument<?, ?, S>> arguments() {
+  public List<Argument<?, ?, S, CTX>> arguments() {
     return arguments;
   }
 
-  public List<Argument<?, ?, S>> getOptionalArguments() {
-    final List<Argument<?, ?, S>> list = new ArrayList<>();
-    for (final Argument<?, ?, S> argument : arguments) {
+  public List<Argument<?, ?, S, CTX>> getOptionalArguments() {
+    final List<Argument<?, ?, S, CTX>> list = new ArrayList<>();
+    for (final Argument<?, ?, S, CTX> argument : arguments) {
       if (argument.isOptional()) {
         list.add(argument);
       }
@@ -521,7 +525,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     hasOptional = arguments.stream().anyMatch(Argument::isOptional);
   }
 
-  public T removeArguments(final Collection<Argument<?, ?, S>> args) {
+  public T removeArguments(final Collection<Argument<?, ?, S, CTX>> args) {
     if (args != null && !args.isEmpty()) {
       arguments.removeAll(args);
       recomputeHasOptional();
@@ -530,7 +534,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   @SafeVarargs
-  public final T removeArguments(final Argument<?, ?, S>... args) {
+  public final T removeArguments(final Argument<?, ?, S, CTX>... args) {
     if (args != null && args.length != 0) {
       arguments.removeAll(List.of(args));
       recomputeHasOptional();
@@ -545,18 +549,18 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   // ============ Subcommands ============
-  public T withSubcommands(final Collection<SubCommand<S>> subs) {
+  public T withSubcommands(final Collection<AbstractCommand<?, S, CTX>> subs) {
     if (subs == null || subs.isEmpty()) {
       return self();
     }
     if (subcommands == null) {
       subcommands = new HashMap<>();
     }
-    for (final SubCommand<S> sub : subs) {
-      if (sub == null || sub.aliases.isEmpty()) {
+    for (final AbstractCommand<?, S, CTX> sub : subs) {
+      if (sub == null || sub.aliases().isEmpty()) {
         continue;
       }
-      for (final String alias : sub.aliases) {
+      for (final String alias : sub.aliases()) {
         subcommands.put(alias, sub);
       }
     }
@@ -564,14 +568,14 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   @SafeVarargs
-  public final T withSubcommands(final SubCommand<S>... subs) {
+  public final T withSubcommands(final AbstractCommand<?, S, CTX>... subs) {
     if (subs == null || subs.length == 0) {
       return self();
     }
     if (subcommands == null) {
       subcommands = new HashMap<>();
     }
-    for (final SubCommand<S> sub : subs) {
+    for (final AbstractCommand<?, S, CTX> sub : subs) {
       if (sub == null || sub.aliases.isEmpty()) {
         continue;
       }
@@ -582,7 +586,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public final T withSubcommands(final SubCommand<S> sub) {
+  public final T withSubcommands(final AbstractCommand<?, S, CTX> sub) {
     if (sub == null || sub.aliases.isEmpty()) {
       return self();
     }
@@ -595,7 +599,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public T setSubcommands(final List<SubCommand<S>> subs) {
+  public T setSubcommands(final List<AbstractCommand<?, S, CTX>> subs) {
     if (subs == null) {
       return self();
     }
@@ -608,7 +612,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     } else {
       subcommands.clear();
     }
-    for (final SubCommand<S> sub : subs) {
+    for (final AbstractCommand<?, S, CTX> sub : subs) {
       if (sub == null || sub.aliases.isEmpty()) {
         continue;
       }
@@ -620,11 +624,11 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   }
 
   @SafeVarargs
-  public final T removeSubcommands(final SubCommand<S>... subs) {
+  public final T removeSubcommands(final AbstractCommand<?, S, CTX>... subs) {
     if (subs == null || subs.length == 0 || !hasSubcommands()) {
       return self();
     }
-    for (final SubCommand<S> sub : subs) {
+    for (final AbstractCommand<?, S, CTX> sub : subs) {
       if (sub == null || sub.aliases.isEmpty()) {
         continue;
       }
@@ -635,11 +639,11 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public T removeSubcommands(final Collection<SubCommand<S>> subs) {
+  public T removeSubcommands(final Collection<AbstractCommand<?, S, CTX>> subs) {
     if (subs == null || subs.isEmpty() || !hasSubcommands()) {
       return self();
     }
-    for (final SubCommand<S> sub : subs) {
+    for (final AbstractCommand<?, S, CTX> sub : subs) {
       if (sub == null || sub.aliases.isEmpty()) {
         continue;
       }
@@ -650,7 +654,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public T removeSubcommands(final SubCommand<S> sub) {
+  public T removeSubcommands(final AbstractCommand<?, S, CTX> sub) {
     if (sub == null || sub.aliases.isEmpty() || !hasSubcommands()) {
       return self();
     }
@@ -668,7 +672,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return self();
   }
 
-  public boolean hasSubcommand(final SubCommand<S> sub) {
+  public boolean hasSubcommand(final AbstractCommand<?, S, CTX> sub) {
     if (sub == null || sub.aliases.isEmpty() || !hasSubcommands()) {
       return false;
     }
@@ -692,7 +696,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return sub != null && subcommands.containsKey(sub);
   }
 
-  public SubCommand<S> getSubcommand(String sub) {
+  public AbstractCommand<?, S, CTX> getSubcommand(String sub) {
     if (!hasSubcommands()) {
       return null;
     }
@@ -703,20 +707,11 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return subcommands.get(sub);
   }
 
-  public Map<String, SubCommand<S>> subcommands() {
+  public Map<String, AbstractCommand<?, S, CTX>> subcommands() {
     return subcommands;
   }
 
-  // ============ Cost/Cooldown/Delay ============
-
-  public double cost() {
-    return cost;
-  }
-
-  public T withCost(final double cost) {
-    this.cost = cost < 0.0D ? -1.0D : cost;
-    return self();
-  }
+  // ============ Cooldown/Delay ============
 
   public Duration cooldown() {
     return cooldown;
@@ -767,6 +762,60 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return cooldownStore;
   }
 
+  // ============ Pre/Post Processors ============
+
+  public void withPreProcessor(final CommandProcessor<S, CTX> preProcessor) {
+    this.preProcessors.add(preProcessor);
+  }
+
+  public boolean hasPreProcessors() {
+    return !preProcessors.isEmpty();
+  }
+
+  public List<CommandProcessor<S, CTX>> preProcessors() {
+    return preProcessors;
+  }
+
+  public void clearPreProcessors() {
+    this.preProcessors.clear();
+  }
+
+  public void preProcess(final CTX context) throws ProcessorException {
+    for (final CommandProcessor<S, CTX> processor : preProcessors) {
+      try {
+        processor.process(context);
+      } catch (final CommandException e) {
+        throw ProcessorException.preProcessor(this, e);
+      }
+    }
+  }
+
+  public void withPostProcessor(final CommandProcessor<S, CTX> postProcessor) {
+    this.postProcessors.add(postProcessor);
+  }
+
+  public boolean hasPostProcessors() {
+    return !postProcessors.isEmpty();
+  }
+
+  public List<CommandProcessor<S, CTX>> postProcessors() {
+    return postProcessors;
+  }
+
+  public void clearPostProcessors() {
+    this.postProcessors.clear();
+  }
+
+  public void postProcess(final CTX context) throws ProcessorException {
+    for (final CommandProcessor<S, CTX> processor : postProcessors) {
+      try {
+        processor.process(context);
+      } catch (final CommandException e) {
+        throw ProcessorException.postProcessor(this, e);
+      }
+    }
+  }
+
   // ============ execution ============
   protected boolean hasAnyExecutors() {
     if (hasExecutors()) {
@@ -775,7 +824,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     if (!hasSubcommands()) {
       return false;
     }
-    for (final SubCommand<S> sub : subcommands.values()) {
+    for (final AbstractCommand<?, S, CTX> sub : subcommands.values()) {
       if (sub.hasAnyExecutors()) {
         return true;
       }
@@ -783,75 +832,80 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return false;
   }
 
-  protected void run(final CommandContext<S> source, final CommandArguments args, final int idx,
-      final ExecutorType executorType)
+  protected void run(final CTX context, final CommandArguments args, final int idx)
       throws CommandException {
-    final SubCommand<S> sub = getSubcommand(args.getRaw(idx));
+    final AbstractCommand<?, S, CTX> sub = getSubcommand(args.getRaw(idx));
     if (sub != null) {
-      sub.run(source, args, idx + 1, executorType);
+      sub.run(context, args, idx + 1);
       return;
     }
-    if (executors.isEmpty()) {
+    if (!hasExecutors()) {
       return;
     }
 
-    NormalExecutor<? extends S>[] ex = executors(executorType);
-    if (ex == null) {
-      ex = executors(ExecutorType.NATIVE);
-    }
-    if (ex == null) {
-      ex = executors(ExecutorType.ALL);
-    }
-    if (ex == null) {
+    if (!checkCooldown(context)) {
       return;
     }
-    if (!checkCooldown(source) || !checkCost(source)) {
+    try {
+      preProcess(context);
+    } catch (final ProcessorException e) {
+      final Throwable cause = e.getCause();
+      if (cause instanceof final CommandException ce && ce.getMessage() != null) {
+        context.sendError(ce);
+      } else if (e.getMessage() != null && cause == null) {
+        context.sendError(e);
+      }
       return;
     }
 
     final long delayMillis = delay.toMillis();
     if (delayMillis > 0L) {
-      if (!checkCooldown(source) || !checkCost(source)) {
-        return;
-      }
-      source.sendMessage(ZenithProvider.config().commands.delayMessage,
+      context.sendMessage(ZenithProvider.config().commands.delayMessage,
           null, formatDuration(delayMillis), null, null);
       GlobalScheduler.runLater(() -> {
-        executeResolved(source, args, ex);
+        executeResolved(context, args);
       }, Math.max(1L, (delayMillis + 49L) / 50L));
       return;
     }
 
-    executeResolved(source, args, ex);
+    executeResolved(context, args);
   }
 
-  private void executeResolved(final CommandContext<S> source, final CommandArguments args,
-      final NormalExecutor<? extends S>[] ex) throws CommandException {
+  private void executeResolved(final CTX context, final CommandArguments args) throws CommandException {
     try {
-      for (final NormalExecutor<? extends S> normalExecutor : ex) {
-        normalExecutor.executeWith(source, args);
+      for (final NormalExecutor<? extends S, CTX> normalExecutor : context.command().resolveExecutors(context)) {
+        normalExecutor.executeWith(context, args);
       }
     } catch (final CommandException e) {
-      source.sendError(e);
+      context.sendError(e);
     } catch (final Throwable t) {
-      source
-          .sendError(new CommandException("Exception while executing command '" + source.label() + "'", t));
+      context
+          .sendError(new CommandException("Exception while executing command '" + context.label() + "'", t));
     }
 
-    if (!source.isPlayer()) {
+    if (!context.isPlayer()) {
       return;
     }
     if (!cooldown.isNegative()) {
-      cooldownStore().set(source.player().getUniqueId(), cooldown.toMillis());
+      cooldownStore().set(context.uuid(), cooldown.toMillis());
     }
-    chargeCostOnSuccess(source);
+    try {
+      postProcess(context);
+    } catch (final ProcessorException e) {
+      final Throwable cause = e.getCause();
+      if (cause instanceof final CommandException ce && ce.getMessage() != null) {
+        context.sendError(ce);
+      } else if (e.getMessage() != null && cause == null) {
+        context.sendError(e);
+      }
+    }
   }
 
-  private boolean checkCooldown(final CommandContext<S> source) {
+  private boolean checkCooldown(final CTX source) {
     if (cooldown.isNegative() || !source.isPlayer()) {
       return true;
     }
-    final UUID uuid = source.player().getUniqueId();
+    final UUID uuid = source.uuid();
     final CooldownStore<UUID> store = cooldownStore();
     if (!store.isOnCooldown(uuid)) {
       return true;
@@ -860,37 +914,6 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     source.sendMessage(ZenithProvider.config().commands.cooldownMessage,
         formatDuration(remaining), null, null, null);
     return false;
-  }
-
-  private boolean checkCost(final CommandContext<S> source) {
-    if (cost <= 0.0D || !source.isPlayer() || !CommandHandler.isEconomyAvailable()) {
-      return true;
-    }
-    if (CommandHandler.hasFunds(source.player(), cost)) {
-      return true;
-    }
-    final double balance = CommandHandler.getBalance(source.player());
-    source.sendMessage(ZenithProvider.config().commands.insufficientFundsMessage,
-        null, null, formatAmount(cost), formatAmount(balance));
-    return false;
-  }
-
-  private void chargeCostOnSuccess(final CommandContext<S> source) {
-    if (cost <= 0.0D || !source.isPlayer() || !CommandHandler.isEconomyAvailable()) {
-      return;
-    }
-    if (!CommandHandler.withdraw(source.player(), cost)) {
-      final double balance = CommandHandler.getBalance(source.player());
-      source.sendMessage(ZenithProvider.config().commands.insufficientFundsMessage,
-          null, null, formatAmount(cost), formatAmount(balance));
-    }
-  }
-
-  private static String formatAmount(final double amount) {
-    if (amount == (long) amount) {
-      return Long.toString((long) amount);
-    }
-    return String.format(java.util.Locale.ROOT, "%.2f", amount);
   }
 
   private static String formatDuration(final long millis) {
@@ -907,16 +930,16 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return seconds + "s";
   }
 
-  public List<Suggestions<S>> tabComplete(final SuggestionInfo<S> info, int idx) {
+  public List<Suggestions<S, CTX>> tabComplete(final SuggestionInfo<S, CTX> info, int idx) {
     if (arguments.isEmpty() && subcommands.isEmpty()) {
       return null;
     }
 
     if (idx >= 0) {
       if (idx < info.args().count()) {
-        final SubCommand<S> sub = getSubcommand(info.args().getRaw(idx));
+        final AbstractCommand<?, S, CTX> sub = getSubcommand(info.args().getRaw(idx));
         if (sub != null) {
-          if (!sub.checkRequirements(info.source())) {
+          if (!sub.checkRequirements(info.context())) {
             return null;
           }
           return sub.tabComplete(info, idx + 1);
@@ -924,8 +947,8 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
       }
       if (!subcommands.isEmpty() && idx == 0) {
         final List<String> list = new ArrayList<>();
-        for (final SubCommand<S> sub : subcommands.values()) {
-          if (!sub.checkRequirements(info.source())) {
+        for (final AbstractCommand<?, S, CTX> sub : subcommands.values()) {
+          if (!sub.checkRequirements(info.context())) {
             continue;
           }
           list.addAll(sub.aliases());
@@ -944,8 +967,8 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     if (argIndex < 0 || argIndex >= arguments.size()) {
       return null;
     }
-    final Argument<?, ?, S> arg = arguments.get(argIndex);
-    if (arg == null || !arg.checkRequirements(info.source())) {
+    final Argument<?, ?, S, CTX> arg = arguments.get(argIndex);
+    if (arg == null || !arg.checkRequirements(info.context())) {
       return null;
     }
     return arg.suggestions();
@@ -1005,7 +1028,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     }
   }
 
-  private List<String> buildUsageString(final String prefix, final AbstractCommand<?, S> command,
+  private List<String> buildUsageString(final String prefix, final AbstractCommand<?, S, CTX> command,
       final String label) {
     final List<String> usages = new ArrayList<>();
     final String effectiveLabel = (label == null || label.isBlank()) ? formatAliases(command.aliases()) : label;
@@ -1013,7 +1036,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
 
     final StringBuilder own = new StringBuilder(base);
     if (command.arguments() != null) {
-      for (final Argument<?, ?, S> arg : command.arguments()) {
+      for (final Argument<?, ?, S, CTX> arg : command.arguments()) {
         own.append(' ').append(arg.helpString());
       }
     }
@@ -1022,7 +1045,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
       if (command.hasExecutors()) {
         usages.add(own.toString());
       }
-      for (final SubCommand<S> subCmd : command.subcommands().values()) {
+      for (final AbstractCommand<?, S, CTX> subCmd : command.subcommands().values()) {
         usages.addAll(buildUsageString(base + " ", subCmd, formatAliases(subCmd.aliases())));
       }
     } else {
@@ -1031,7 +1054,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     return usages;
   }
 
-  private String formatAliases(final java.util.Collection<String> aliases) {
+  private String formatAliases(final Collection<String> aliases) {
     if (aliases == null || aliases.isEmpty()) {
       return "<command>";
     }
@@ -1046,7 +1069,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   @Override
   public String toString() {
     return "AbstractCommand [arguments=" + arguments + ", subcommands=" + subcommands + ", aliases=" + aliases
-        + ", executors=" + executors + ", requirements=" + requirements + ", cost=" + cost + ", cooldown=" + cooldown
+        + ", requirements=" + requirements + ", cooldown=" + cooldown
         + ", delay=" + delay + "]";
   }
 
@@ -1054,7 +1077,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
   public int hashCode() {
     return Objects.hash(super.hashCode(), arguments, subcommands, aliases, requirements, shortDescription,
         fullDescription,
-        hasOptional, cost, cooldown, delay);
+        hasOptional, cooldown, delay);
   }
 
   @Override
@@ -1065,9 +1088,8 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S>, S>
     if (obj == null || !super.equals(obj) || getClass() != obj.getClass()) {
       return false;
     }
-    final AbstractCommand<?, ?> other = (AbstractCommand<?, ?>) obj;
+    final AbstractCommand<?, ?, ?> other = (AbstractCommand<?, ?, ?>) obj;
     return hasOptional == other.hasOptional
-        && Double.compare(cost, other.cost) == 0
         && Objects.equals(arguments, other.arguments)
         && Objects.equals(subcommands, other.subcommands)
         && Objects.equals(aliases, other.aliases)

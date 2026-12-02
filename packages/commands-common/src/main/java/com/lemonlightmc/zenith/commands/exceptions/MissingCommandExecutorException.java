@@ -1,5 +1,8 @@
 package com.lemonlightmc.zenith.commands.exceptions;
 
+/**
+ * Exception thrown when a command is registered without any executors.
+ */
 public class MissingCommandExecutorException extends CommandException {
 
   public MissingCommandExecutorException(final String commandName) {

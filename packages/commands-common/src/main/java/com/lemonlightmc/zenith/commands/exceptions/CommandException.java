@@ -1,5 +1,8 @@
 package com.lemonlightmc.zenith.commands.exceptions;
 
+/**
+ * Base runtime exception for command processing and execution failures.
+ */
 public class CommandException extends RuntimeException {
 
   public CommandException() {

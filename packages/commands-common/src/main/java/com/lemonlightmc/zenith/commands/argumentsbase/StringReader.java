@@ -6,6 +6,9 @@ import com.lemonlightmc.zenith.additive.math.NumberConversions;
 import com.lemonlightmc.zenith.commands.exceptions.CommandSyntaxException;
 import com.lemonlightmc.zenith.commands.exceptions.CommandSyntaxException.CommandSyntaxExceptionContainer;
 
+/**
+ * Mutable cursor-based reader used for parsing command input.
+ */
 public class StringReader {
   private static final char SYNTAX_ESCAPE = '\\';
   private static final char SYNTAX_DOUBLE_QUOTE = '"';

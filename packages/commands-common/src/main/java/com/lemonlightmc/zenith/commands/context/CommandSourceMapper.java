@@ -2,6 +2,12 @@ package com.lemonlightmc.zenith.commands.context;
 
 import java.util.function.Function;
 
+/**
+ * Maps platform command sources to and from API source types.
+ *
+ * @param <P> the platform source type
+ * @param <S> the mapped source type
+ */
 public interface CommandSourceMapper<P, S extends P> {
 
     @SuppressWarnings("unchecked")

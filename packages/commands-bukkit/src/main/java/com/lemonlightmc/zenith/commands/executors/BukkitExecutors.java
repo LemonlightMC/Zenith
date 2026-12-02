@@ -18,7 +18,11 @@ import com.lemonlightmc.zenith.commands.executors.Executors.*;
  * sender types.
  */
 public class BukkitExecutors {
+  /**
+   * Identifies the sender type an executor supports.
+   */
   public enum ExecutorType {
+    /** Matches any command sender. */
     ALL,
 
     PLAYER,

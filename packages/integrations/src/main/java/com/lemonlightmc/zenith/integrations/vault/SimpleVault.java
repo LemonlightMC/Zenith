@@ -124,10 +124,6 @@ public class SimpleVault {
   // Provider / currency info
   // ---------------------------------------------------------------------------
 
-  public boolean isEnabled() {
-    return hasEconomy();
-  }
-
   public String economyPluginName() {
     return hasEconomy() ? economy.getName() : "SimpleVault (unavailable)";
   }

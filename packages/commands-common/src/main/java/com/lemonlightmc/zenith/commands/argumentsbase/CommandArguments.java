@@ -10,6 +10,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
+/**
+ * Stores parsed command arguments and provides typed access helpers.
+ */
 public class CommandArguments {
   public ParsedArgument[] args;
   public Map<String, ParsedArgument> argsMap;

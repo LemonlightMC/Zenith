@@ -5,6 +5,9 @@ import java.util.List;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.executors.CommandContext;
 
+/**
+ * Exception thrown when a greedy argument is placed in an invalid position.
+ */
 public class GreedyArgumentException extends CommandException {
 
   public GreedyArgumentException(final String argName, final String str) {

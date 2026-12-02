@@ -1,5 +1,8 @@
 package com.lemonlightmc.zenith.commands.exceptions;
 
+/**
+ * Exception thrown when a required argument follows an optional argument.
+ */
 public class OptionalArgumentException extends CommandException {
   public OptionalArgumentException(final String argName1, final String argName2) {
     super(

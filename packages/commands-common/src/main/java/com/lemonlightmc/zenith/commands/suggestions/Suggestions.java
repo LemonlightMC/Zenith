@@ -10,6 +10,12 @@ import java.util.function.Supplier;
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 import com.lemonlightmc.zenith.commands.executors.CommandContext;
 
+/**
+ * Represents a source of command suggestions for an argument.
+ *
+ * @param <S> the platform sender/source type
+ * @param <CTX> the command context type
+ */
 @FunctionalInterface
 public interface Suggestions<S, CTX extends CommandContext<S, CTX>> {
 

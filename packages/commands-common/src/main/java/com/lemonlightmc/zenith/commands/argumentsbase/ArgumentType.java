@@ -1,5 +1,8 @@
 package com.lemonlightmc.zenith.commands.argumentsbase;
 
+/**
+ * Enumerates the built-in argument kinds supported by the command system.
+ */
 public enum ArgumentType {
 
   ADVANCEMENT("Advancement"),

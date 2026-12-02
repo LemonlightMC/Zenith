@@ -2,6 +2,7 @@ package com.lemonlightmc.zenith.commands.argumentsbase;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -22,6 +23,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
   protected boolean isListed = true;
   protected ConditionSet requirements;
   protected List<Suggestions<S, CTX>> suggestions = new ArrayList<>(4);
+  protected List<ArgumentValidator<Type, S, CTX>> validators = new ArrayList<>(0);
 
   protected Argument(final String name, final Class<Type> primitiveType, final ArgumentType rawType) {
     if (name == null || name.length() == 0) {
@@ -105,6 +107,41 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
     return this.suggestions;
   }
 
+  // ============ Validators ============
+  public ArgType withValidator(final ArgumentValidator<Type, S, CTX> validator) {
+    if (validator != null) {
+      this.validators.add(validator);
+    }
+    return self();
+  }
+
+  public ArgType withValidator(final Predicate<Type> predicate, final String errorMessage) {
+    if (predicate == null) {
+      return self();
+    }
+    final String message = errorMessage == null ? "Invalid value for argument '" + name + "'" : errorMessage;
+    return withValidator((context, reader, value) -> {
+      if (!predicate.test(value)) {
+        throw new CommandSyntaxException(reader, message);
+      }
+    });
+  }
+
+  public ArgType withValidator(final Predicate<Type> predicate) {
+    return withValidator(predicate, null);
+  }
+
+  public List<ArgumentValidator<Type, S, CTX>> validators() {
+    return Collections.unmodifiableList(validators);
+  }
+
+  public void validate(final CTX context, final StringReader reader, final Type value)
+      throws CommandSyntaxException {
+    for (final ArgumentValidator<Type, S, CTX> validator : validators) {
+      validator.validate(context, reader, value);
+    }
+  }
+  
   // ============ Requirements ============
   public ArgType withRequirements(final Condition condition) {
     requirements().add(condition);
@@ -123,7 +160,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
   }
 
   public ArgType withRequirements(final Predicate<CTX> predicate) {
-    requirements().add(Condition.of(predicate));
+    requirements().add(Condition.of((java.util.function.Predicate<com.lemonlightmc.zenith.actions.common.ActionContext>)(java.util.function.Predicate<?>)predicate));
     return self();
   }
 
@@ -196,7 +233,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
     if (requirements == null) {
       return true;
     }
-    return requirements.test(source);
+    return requirements.test((com.lemonlightmc.zenith.actions.common.ActionContext)(Object)source);
   }
 
   // Help
@@ -209,7 +246,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
 
   @Override
   public int hashCode() {
-    return Objects.hash(name, rawType, primitiveType, isOptional, isListed, requirements, suggestions);
+    return Objects.hash(name, rawType, primitiveType, isOptional, isListed, requirements, suggestions, validators);
   }
 
   @Override
@@ -227,7 +264,8 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
         && Objects.equals(name, other.name)
         && Objects.equals(primitiveType, other.primitiveType)
         && Objects.equals(requirements, other.requirements)
-        && Objects.equals(suggestions, other.suggestions);
+        && Objects.equals(suggestions, other.suggestions)
+        && Objects.equals(validators, other.validators);
   }
 
   @Override
@@ -239,6 +277,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
     return self().getClass().getName() + " [name=" + name + ", rawType=" + rawType + ", primitiveType="
         + primitiveType + ", isOptional="
         + isOptional + ", isListed=" + isListed + ", requirements=" + requirements
-        + ", suggestions=" + suggestions + (str == null || str.isEmpty() ? "]" : ", " + str + "]");
+        + ", suggestions=" + suggestions + ", validators=" + validators
+        + (str == null || str.isEmpty() ? "]" : ", " + str + "]");
   }
 }

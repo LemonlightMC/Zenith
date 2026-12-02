@@ -1,7 +1,18 @@
 package com.lemonlightmc.zenith.commands.executors;
 
+import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Base context for command execution and suggestion handling.
+ *
+ * <p>A command context wraps the sender, the resolved command, and the label
+ * used to invoke it. Platform implementations provide permission checks,
+ * messaging, and conversion to action contexts.
+ *
+ * @param <S> the platform sender/source type
+ * @param <CTX> the concrete command context type
+ */
 public abstract class CommandContext<S, CTX extends CommandContext<S, CTX>> {
     protected static final UUID CONSOLE_UUID = UUID.nameUUIDFromBytes("zenith-console".getBytes());
 
@@ -33,14 +44,30 @@ public abstract class CommandContext<S, CTX extends CommandContext<S, CTX>> {
         return sender;
     }
 
+    /**
+     * Returns the label used to invoke the command.
+     *
+     * @return the command label
+     */
     public String label() {
         return label;
     }
 
+    /**
+     * Returns the command associated with this context.
+     *
+     * @return the command
+     */
     public AbstractCommand<?, S, CTX> command() {
         return cmd;
     }
 
+    /**
+     * Checks whether the sender has the given permission.
+     *
+     * @param perm the permission node to check
+     * @return {@code true} if the sender has permission; {@code false} otherwise
+     */
     public abstract boolean hasPermission(final String perm);
 
     /**
@@ -123,6 +150,37 @@ public abstract class CommandContext<S, CTX extends CommandContext<S, CTX>> {
             message = message.replace("{command}", label);
         }
         return message;
+    }
+
+    /**
+     * Returns an ActionContext view of this command context.
+     *
+     * @return the action context
+     */
+    public abstract com.lemonlightmc.zenith.actions.common.ActionContext toActionContext();
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(label, cmd == null ? null : cmd.name(), sender);
+    }
+
+    @Override
+    public boolean equals(final Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        final CommandContext<?, ?> other = (CommandContext<?, ?>) obj;
+        return Objects.equals(label, other.label)
+                && Objects.equals(cmd == null ? null : cmd.name(), other.cmd == null ? null : other.cmd.name())
+                && Objects.equals(sender, other.sender);
+    }
+
+    @Override
+    public String toString() {
+        return getClass().getSimpleName() + "[label=" + label + ", command=" + (cmd == null ? null : cmd.name()) + ", sender=" + sender + "]";
     }
 
 }

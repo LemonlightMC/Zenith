@@ -79,25 +79,45 @@ public enum DurationFormatter {
    * @return the formatted duration string
    */
   public String format(final Duration duration) {
-    return format(duration, concise, elements);
+    return format(duration.getSeconds(), PolyTimeUnit.SECONDS, concise, elements);
   }
 
   /**
    * Formats the given duration.
    *
    * @param duration the duration to format
-   * @param concise whether to use concise unit labels
+   * @param concise  whether to use concise unit labels
    * @return the formatted duration string
    */
   public static String format(final Duration duration, final boolean concise) {
-    return format(duration, concise, 3);
+    return format(duration.getSeconds(), PolyTimeUnit.SECONDS, concise, 3);
+  }
+
+  /**
+   * Formats the given duration using this formatter's settings.
+   *
+   * @param duration the duration to format
+   * @return the formatted duration string
+   */
+  public String format(final long duration) {
+    return format(duration, PolyTimeUnit.SECONDS, concise, elements);
+  }
+
+  /**
+   * Formats the given duration using this formatter's settings.
+   *
+   * @param duration the duration to format
+   * @return the formatted duration string
+   */
+  public String format(final long duration, final PolyTimeUnit unit) {
+    return format(duration, PolyTimeUnit.SECONDS, concise, elements);
   }
 
   /**
    * Formats the given duration.
    *
    * @param duration the duration to format
-   * @param concise whether to use concise unit labels
+   * @param concise  whether to use concise unit labels
    * @param elements the maximum number of time elements to include
    * @return the formatted duration string
    */
@@ -105,18 +125,33 @@ public enum DurationFormatter {
       final Duration duration,
       final boolean concise,
       final int elements) {
-    long seconds = duration.getSeconds();
+    return format(duration.getSeconds(), PolyTimeUnit.SECONDS, concise, elements);
+  }
+
+  /**
+   * Formats the given duration.
+   *
+   * @param duration the duration to format
+   * @param concise  whether to use concise unit labels
+   * @param elements the maximum number of time elements to include
+   * @return the formatted duration string
+   */
+  public static String format(
+      long duration,
+      final PolyTimeUnit unit,
+      final boolean concise,
+      final int elements) {
     final StringBuilder output = new StringBuilder();
     int outputSize = 0;
-
-    for (final PolyTimeUnit unit : PolyTimeUnit.values()) {
-      final long n = seconds / unit.toDuration().toMillis();
+    duration = unit.toSeconds(duration);
+    for (final PolyTimeUnit currentUnit : PolyTimeUnit.values()) {
+      final long n = duration / currentUnit.toDuration().toMillis();
       if (n > 0) {
-        seconds -= unit.toDuration().toMillis() * n;
-        output.append(' ').append(n).append(unit.toString(concise, n));
+        duration -= currentUnit.toDuration().toMillis() * n;
+        output.append(' ').append(n).append(currentUnit.toString(concise, n));
         outputSize++;
       }
-      if (seconds <= 0 || outputSize >= elements) {
+      if (duration <= 0 || outputSize >= elements) {
         break;
       }
     }

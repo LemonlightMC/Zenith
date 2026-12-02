@@ -1,5 +1,6 @@
 package com.lemonlightmc.zenith.commands.context;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import org.bukkit.Location;
@@ -8,11 +9,17 @@ import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
+import com.lemonlightmc.zenith.actions.common.ActionContext;
 import com.lemonlightmc.zenith.apis.ChatAPI;
 import com.lemonlightmc.zenith.commands.executors.CommandContext;
 import com.lemonlightmc.zenith.commands.executors.AbstractCommand;
 import com.lemonlightmc.zenith.utils.WorldUtils;
 
+/**
+ * Bukkit-specific command context wrapping a {@link CommandSender}.
+ *
+ * @param <S> the Bukkit command sender type
+ */
 public class BukkitCommandContext<S extends CommandSender> extends CommandContext<S, BukkitCommandContext<S>> {
 
     private final Player player;
@@ -108,5 +115,35 @@ public class BukkitCommandContext<S extends CommandSender> extends CommandContex
 
     public boolean isConsole() {
         return sender instanceof ConsoleCommandSender;
+    }
+
+    @Override
+    public ActionContext toActionContext() {
+        return new ActionContext(sender);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), player, entity, location);
+    }
+
+    @Override
+    public boolean equals(final Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!super.equals(obj) || getClass() != obj.getClass()) {
+            return false;
+        }
+        final BukkitCommandContext<?> other = (BukkitCommandContext<?>) obj;
+        return Objects.equals(player, other.player)
+                && Objects.equals(entity, other.entity)
+                && Objects.equals(location, other.location);
+    }
+
+    @Override
+    public String toString() {
+        return "BukkitCommandContext[label=" + label + ", command=" + (cmd == null ? null : cmd.name())
+                + ", sender=" + sender + ", player=" + player + ", location=" + location + "]";
     }
 }

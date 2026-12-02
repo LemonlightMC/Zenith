@@ -1,6 +1,7 @@
 package com.lemonlightmc.zenith.commands;
 
 import java.lang.reflect.Array;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -15,7 +16,6 @@ import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
-import com.lemonlightmc.zenith.ZenithProvider;
 import com.lemonlightmc.zenith.additive.StringUtils;
 import com.lemonlightmc.zenith.commands.context.BukkitCommandAPIConfig;
 import com.lemonlightmc.zenith.commands.context.BukkitCommandContext;
@@ -28,6 +28,7 @@ import com.lemonlightmc.zenith.commands.executors.Executors.NormalExecutor;
 import com.lemonlightmc.zenith.data.KeyedBukkit;
 import com.lemonlightmc.zenith.data.Namespaced;
 import com.lemonlightmc.zenith.exceptions.PlatformException;
+import com.lemonlightmc.zenith.integrations.vault.SimpleVault;
 import com.lemonlightmc.zenith.utils.ServerPlatform;
 
 /**
@@ -58,6 +59,7 @@ public class Command<S extends CommandSender>
     this.key = key;
     withAliases(key.getKey());
     this.executors = new EnumMap<>(ExecutorType.class);
+    this.cost = commandAPI.config().defaultCost();
   }
 
   public Command(
@@ -68,9 +70,11 @@ public class Command<S extends CommandSender>
     if (name == null) {
       throw new IllegalArgumentException("Command Name cannot be null or empty!");
     }
-    this.key = new NamespacedKey(commandAPI.config().commandPrefix(), name);
+    final String prefix = commandAPI.config().commandPrefix();
+    this.key = new NamespacedKey(prefix == null || prefix.isBlank() ? "zenith" : prefix, name);
     withAliases(key.getKey());
     this.executors = new EnumMap<>(ExecutorType.class);
+    this.cost = commandAPI.config().defaultCost();
   }
 
   /**
@@ -108,13 +112,13 @@ public class Command<S extends CommandSender>
    * @return a new subcommand builder
    */
   public static <S extends CommandSender> SubCommand<S, BukkitCommandContext<S>> subcommand(
-      final CommandAPI<?, S, SubCommand<S, BukkitCommandContext<S>>, ?> commandAPI,
+      final CommandAPI<?, S, SubCommand<S, BukkitCommandContext<S>>, BukkitCommandContext<S>> commandAPI,
       final String... aliases) {
     return new SubCommand<S, BukkitCommandContext<S>>(commandAPI, aliases);
   }
 
   public static <S extends CommandSender> SubCommand<S, BukkitCommandContext<S>> subcommand(
-      final CommandAPI<?, S, SubCommand<S, BukkitCommandContext<S>>, ?> commandAPI,
+      final CommandAPI<?, S, SubCommand<S, BukkitCommandContext<S>>, BukkitCommandContext<S>> commandAPI,
       final List<String> aliases) {
     return new SubCommand<S, BukkitCommandContext<S>>(commandAPI, aliases);
   }
@@ -158,13 +162,20 @@ public class Command<S extends CommandSender>
     return self();
   }
 
+  @SuppressWarnings("unchecked")
+  private BukkitCommandAPIConfig<S> bukkitConfig() {
+    return (BukkitCommandAPIConfig<S>) commandConfig;
+  }
+
   @Override
   public void preProcess(final BukkitCommandContext<S> context) throws ProcessorException {
-    if (cost > 0.0D && context.sender() instanceof final Player player && BukkitEconomy.isEconomyAvailable()) {
-      if (!BukkitEconomy.hasFunds(player, cost)) {
-        final double balance = BukkitEconomy.getBalance(player);
-        context.sendMessage(ZenithProvider.config().commands.insufficientFundsMessage,
-            null, null, formatAmount(cost), formatAmount(balance));
+    if (cost > 0.0D && context.sender() instanceof final Player player && SimpleVault.global().hasEconomy()) {
+      if (!SimpleVault.global().has(player, cost)) {
+        final BigDecimal balance = SimpleVault.global().balance(player);
+        final String msg = bukkitConfig().insufficientFundsMessage();
+        if (msg != null && !msg.isBlank()) {
+          context.sendMessage(msg, null, null, SimpleVault.global().format(cost), SimpleVault.global().format(balance));
+        }
         throw ProcessorException.preProcessor(this, new CommandException((String) null));
       }
     }
@@ -174,21 +185,16 @@ public class Command<S extends CommandSender>
   @Override
   public void postProcess(final BukkitCommandContext<S> context)
       throws ProcessorException {
-    if (cost > 0.0D && context.sender() instanceof final Player player && BukkitEconomy.isEconomyAvailable()) {
-      if (!BukkitEconomy.withdraw(player, cost)) {
-        final double balance = BukkitEconomy.getBalance(player);
-        context.sendMessage(ZenithProvider.config().commands.insufficientFundsMessage,
-            null, null, formatAmount(cost), formatAmount(balance));
+    if (cost > 0.0D && context.sender() instanceof final Player player && SimpleVault.global().hasEconomy()) {
+      if (!SimpleVault.global().withdraw(player, cost).transactionSuccess()) {
+        final BigDecimal balance = SimpleVault.global().balance(player);
+        final String msg = bukkitConfig().insufficientFundsMessage();
+        if (msg != null && !msg.isBlank()) {
+          context.sendMessage(msg, null, null, SimpleVault.global().format(cost), SimpleVault.global().format(balance));
+        }
       }
     }
     super.postProcess(context);
-  }
-
-  private static String formatAmount(final double amount) {
-    if (amount == (long) amount) {
-      return Long.toString((long) amount);
-    }
-    return String.format(java.util.Locale.ROOT, "%.2f", amount);
   }
 
   public boolean hasExecutors() {

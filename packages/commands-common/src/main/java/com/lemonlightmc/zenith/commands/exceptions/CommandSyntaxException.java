@@ -1,8 +1,13 @@
 package com.lemonlightmc.zenith.commands.exceptions;
 
+import java.util.Objects;
+
 import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
 import com.lemonlightmc.zenith.exceptions.ExceptionContainer;
 
+/**
+ * Exception thrown when command input cannot be parsed or has invalid syntax.
+ */
 public class CommandSyntaxException extends CommandException {
   public static final int CONTEXT_AMOUNT = 10;
   public static boolean enableCommandStackTraces = true;
@@ -72,6 +77,28 @@ public class CommandSyntaxException extends CommandException {
     builder.append("<--[HERE]");
 
     return builder.toString();
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(message, reader);
+  }
+
+  @Override
+  public boolean equals(final Object obj) {
+    if (this == obj) {
+      return true;
+    }
+    if (obj == null || getClass() != obj.getClass()) {
+      return false;
+    }
+    final CommandSyntaxException other = (CommandSyntaxException) obj;
+    return Objects.equals(message, other.message) && Objects.equals(reader, other.reader);
+  }
+
+  @Override
+  public String toString() {
+    return "CommandSyntaxException [message=" + message + ", cursor=" + getCursor() + ", input=" + getInput() + "]";
   }
 
   public static class CommandSyntaxExceptionContainer extends ExceptionContainer<CommandSyntaxException> {

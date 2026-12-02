@@ -102,5 +102,29 @@ public class EnumArguments {
       }
       throw createError(reader, value);
     }
+
+    @Override
+    public int hashCode() {
+      int result = 31 * super.hashCode() + Objects.hashCode(enumClass);
+      result = 31 * result + Objects.hashCode(mapper);
+      result = 31 * result + (caseInsensitive ? 1231 : 1237);
+      return result;
+    }
+
+    @Override
+    public boolean equals(final Object obj) {
+      if (!super.equals(obj)) {
+        return false;
+      }
+      final EnumArgument<?> other = (EnumArgument<?>) obj;
+      return caseInsensitive == other.caseInsensitive
+          && Objects.equals(enumClass, other.enumClass)
+          && Objects.equals(mapper, other.mapper);
+    }
+
+    @Override
+    public String toString() {
+      return toStringWithMore("enumClass=" + enumClass + ", caseInsensitive=" + caseInsensitive);
+    }
   }
 }

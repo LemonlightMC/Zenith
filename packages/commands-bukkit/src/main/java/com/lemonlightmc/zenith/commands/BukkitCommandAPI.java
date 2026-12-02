@@ -30,6 +30,9 @@ import com.lemonlightmc.zenith.messages.MessageFormatter;
 import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
 import com.lemonlightmc.zenith.utils.ServerPlatform;
 
+/**
+ * Bukkit-specific command API implementation for registering and executing commands.
+ */
 public class BukkitCommandAPI
         extends
         CommandAPI<BukkitCommandAPIConfig<CommandSender>, CommandSender, Command<CommandSender>, BukkitCommandContext<CommandSender>> {
@@ -98,6 +101,16 @@ public class BukkitCommandAPI
         @Override
         public BukkitCommandAPIBuilder self() {
             return this;
+        }
+
+        public BukkitCommandAPIBuilder defaultCost(final double defaultCost) {
+            config.defaultCost(defaultCost);
+            return self();
+        }
+
+        public BukkitCommandAPIBuilder insufficientFundsMessage(final String message) {
+            config.insufficientFundsMessage(message);
+            return self();
         }
 
         @Override

@@ -12,9 +12,18 @@ import com.lemonlightmc.zenith.commands.exceptions.CommandSyntaxException;
 import com.lemonlightmc.zenith.commands.executors.CommandContext;
 import com.lemonlightmc.zenith.commands.suggestions.Suggestions;
 import com.lemonlightmc.zenith.actions.bukkit.Conditions;
+import com.lemonlightmc.zenith.actions.common.ActionContext;
 import com.lemonlightmc.zenith.actions.common.Condition;
 import com.lemonlightmc.zenith.actions.common.Condition.ConditionSet;
 
+/**
+ * Base class for command arguments that parse values from command input.
+ *
+ * @param <Type> the parsed value type
+ * @param <ArgType> the concrete argument type for fluent chaining
+ * @param <S> the platform sender/source type
+ * @param <CTX> the command context type
+ */
 public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, CTX>, S, CTX extends CommandContext<S, CTX>> {
   protected String name;
   protected ArgumentType rawType;
@@ -141,7 +150,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
       validator.validate(context, reader, value);
     }
   }
-  
+
   // ============ Requirements ============
   public ArgType withRequirements(final Condition condition) {
     requirements().add(condition);
@@ -159,8 +168,8 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
     return self();
   }
 
-  public ArgType withRequirements(final Predicate<CTX> predicate) {
-    requirements().add(Condition.of((java.util.function.Predicate<com.lemonlightmc.zenith.actions.common.ActionContext>)(java.util.function.Predicate<?>)predicate));
+  public ArgType withRequirements(final Predicate<ActionContext> predicate) {
+    requirements().add(Condition.of(predicate));
     return self();
   }
 
@@ -233,7 +242,7 @@ public abstract class Argument<Type, ArgType extends Argument<Type, ArgType, S, 
     if (requirements == null) {
       return true;
     }
-    return requirements.test((com.lemonlightmc.zenith.actions.common.ActionContext)(Object)source);
+    return requirements.test(source.toActionContext());
   }
 
   // Help

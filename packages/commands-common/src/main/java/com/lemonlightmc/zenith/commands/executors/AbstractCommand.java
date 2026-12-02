@@ -1,33 +1,31 @@
 package com.lemonlightmc.zenith.commands.executors;
 
-import com.lemonlightmc.zenith.ZenithProvider;
 import com.lemonlightmc.zenith.actions.common.ActionContext;
 import com.lemonlightmc.zenith.actions.common.Condition;
 import com.lemonlightmc.zenith.actions.common.Condition.ConditionSet;
 import com.lemonlightmc.zenith.actions.bukkit.Conditions;
 import com.lemonlightmc.zenith.additive.StringUtils;
+import com.lemonlightmc.zenith.additive.time.DurationFormatter;
 import com.lemonlightmc.zenith.additive.time.PolyTimeUnit;
 import com.lemonlightmc.zenith.commands.CommandAPI;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandArguments;
+import com.lemonlightmc.zenith.commands.context.CommandAPIConfig;
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
 import com.lemonlightmc.zenith.commands.exceptions.DuplicateArgumentException;
 import com.lemonlightmc.zenith.commands.exceptions.GreedyArgumentException;
 import com.lemonlightmc.zenith.commands.exceptions.MissingCommandExecutorException;
 import com.lemonlightmc.zenith.commands.exceptions.OptionalArgumentException;
 import com.lemonlightmc.zenith.commands.exceptions.ProcessorException;
-import com.lemonlightmc.zenith.commands.executors.Executors.CommandExecutor;
 import com.lemonlightmc.zenith.commands.executors.Executors.NormalExecutor;
 import com.lemonlightmc.zenith.commands.suggestions.SuggestionInfo;
 import com.lemonlightmc.zenith.commands.suggestions.Suggestions;
 import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
 import com.lemonlightmc.zenith.utils.CooldownStore;
 
-import java.lang.reflect.Executable;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +33,16 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 
+/**
+ * Base implementation for commands and subcommands.
+ *
+ * <p>Provides alias management, arguments, subcommands, requirements,
+ * cooldown/delay handling, processors, and execution dispatch.
+ *
+ * @param <T> the concrete command type for fluent chaining
+ * @param <S> the platform sender/source type
+ * @param <CTX> the command context type
+ */
 public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, CTX extends CommandContext<S, CTX>> {
 
   protected List<String> aliases = new ArrayList<>();
@@ -47,32 +55,34 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
   protected ConditionSet requirements = null;
   private final List<CommandProcessor<S, CTX>> preProcessors = new ArrayList<>();
   private final List<CommandProcessor<S, CTX>> postProcessors = new ArrayList<>();
+  protected final CommandAPIConfig<?, S, CTX> commandConfig;
 
   protected String shortDescription;
   protected String fullDescription;
   protected String[] usageDescription;
   protected String helpMessage;
 
-  // -1 means use config default; 0 disables.
-  protected Duration cooldown = null; // null means config default
-  protected Duration delay = null; // null means config default
+  // null means use config default; Duration.ZERO disables.
+  protected Duration cooldown = null;
+  protected Duration delay = null;
   protected CooldownStore<UUID> cooldownStore = null;
 
-  public AbstractCommand(final CommandAPI<?, S, T, ?> commandAPI) {
+  public AbstractCommand(final CommandAPI<?, S, ?, CTX> commandAPI) {
     if (commandAPI == null) {
       throw new IllegalArgumentException("CommandAPI cannot be null");
     }
-    this.cooldown = commandAPI.config().defaultCooldown();
-    this.delay = commandAPI.config().defaultDelay();
+    this.commandConfig = commandAPI.config();
+    this.cooldown = commandConfig.defaultCooldown();
+    this.delay = commandConfig.defaultDelay();
   }
 
-  public AbstractCommand(final CommandAPI<?, S, T, ?> commandAPI, final String[] aliases) {
-    super();
+  public AbstractCommand(final CommandAPI<?, S, ?, CTX> commandAPI, final String[] aliases) {
+    this(commandAPI);
     withAliases(aliases);
   }
 
-  public AbstractCommand(final CommandAPI<?, S, T, ?> commandAPI, final Collection<String> aliases) {
-    super();
+  public AbstractCommand(final CommandAPI<?, S, ?, CTX> commandAPI, final Collection<String> aliases) {
+    this(commandAPI);
     withAliases(aliases);
   }
 
@@ -399,7 +409,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
     if (requirements == null) {
       return true;
     }
-    return requirements.test(source);
+    return requirements.test((com.lemonlightmc.zenith.actions.common.ActionContext) (Object) source);
   }
 
   // ============ Arguments ============
@@ -781,12 +791,15 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
   }
 
   public void preProcess(final CTX context) throws ProcessorException {
-    for (final CommandProcessor<S, CTX> processor : preProcessors) {
-      try {
+    try {
+      for (final CommandProcessor<S, CTX> processor : commandConfig.preProcessors()) {
         processor.process(context);
-      } catch (final CommandException e) {
-        throw ProcessorException.preProcessor(this, e);
       }
+      for (final CommandProcessor<S, CTX> processor : preProcessors) {
+        processor.process(context);
+      }
+    } catch (final CommandException e) {
+      throw ProcessorException.preProcessor(this, e);
     }
   }
 
@@ -807,12 +820,15 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
   }
 
   public void postProcess(final CTX context) throws ProcessorException {
-    for (final CommandProcessor<S, CTX> processor : postProcessors) {
-      try {
+    try {
+      for (final CommandProcessor<S, CTX> processor : commandConfig.postProcessors()) {
         processor.process(context);
-      } catch (final CommandException e) {
-        throw ProcessorException.postProcessor(this, e);
       }
+      for (final CommandProcessor<S, CTX> processor : postProcessors) {
+        processor.process(context);
+      }
+    } catch (final CommandException e) {
+      throw ProcessorException.postProcessor(this, e);
     }
   }
 
@@ -860,8 +876,10 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
 
     final long delayMillis = delay.toMillis();
     if (delayMillis > 0L) {
-      context.sendMessage(ZenithProvider.config().commands.delayMessage,
-          null, formatDuration(delayMillis), null, null);
+      if (!commandConfig.delayMessage().isEmpty()) {
+        context.sendMessage(commandConfig.delayMessage(), null,
+            DurationFormatter.CONCISE.format(delayMillis), null, null);
+      }
       GlobalScheduler.runLater(() -> {
         executeResolved(context, args);
       }, Math.max(1L, (delayMillis + 49L) / 50L));
@@ -886,7 +904,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
     if (!context.isPlayer()) {
       return;
     }
-    if (!cooldown.isNegative()) {
+    if (!cooldown.isZero()) {
       cooldownStore().set(context.uuid(), cooldown.toMillis());
     }
     try {
@@ -902,7 +920,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
   }
 
   private boolean checkCooldown(final CTX source) {
-    if (cooldown.isNegative() || !source.isPlayer()) {
+    if (!source.isPlayer() || cooldown.isZero()) {
       return true;
     }
     final UUID uuid = source.uuid();
@@ -911,23 +929,11 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
       return true;
     }
     final long remaining = Math.max(0L, store.getRemaining(uuid));
-    source.sendMessage(ZenithProvider.config().commands.cooldownMessage,
-        formatDuration(remaining), null, null, null);
+    if (!commandConfig.cooldownMessage().isEmpty()) {
+      source.sendMessage(commandConfig.cooldownMessage(), DurationFormatter.CONCISE.format(remaining), null, null,
+          null);
+    }
     return false;
-  }
-
-  private static String formatDuration(final long millis) {
-    final long totalSeconds = Math.max(0L, (millis + 999L) / 1000L);
-    final long hours = totalSeconds / 3600L;
-    final long minutes = (totalSeconds % 3600L) / 60L;
-    final long seconds = totalSeconds % 60L;
-    if (hours > 0L) {
-      return hours + "h " + minutes + "m " + seconds + "s";
-    }
-    if (minutes > 0L) {
-      return minutes + "m " + seconds + "s";
-    }
-    return seconds + "s";
   }
 
   public List<Suggestions<S, CTX>> tabComplete(final SuggestionInfo<S, CTX> info, int idx) {

@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -934,8 +935,22 @@ public class SpecialArguments {
   public static class CustomArgument<T>
       extends Argument<T, CustomArgument<T>, CommandSender, BukkitCommandContext<CommandSender>> {
 
+    /**
+     * Parses a custom argument value from command input.
+     *
+     * @param <T> the parsed value type
+     */
     @FunctionalInterface
     public interface Parser<T> {
+      /**
+       * Parses a value from the given reader.
+       *
+       * @param source the command context
+       * @param reader the string reader
+       * @param key the argument key
+       * @return the parsed value
+       * @throws CommandSyntaxException if parsing fails
+       */
       T parse(BukkitCommandContext<CommandSender> source, StringReader reader, String key)
           throws CommandSyntaxException;
     }
@@ -993,6 +1008,25 @@ public class SpecialArguments {
         final String key)
         throws CommandSyntaxException {
       return parser.parse(source, reader, key);
+    }
+
+    @Override
+    public int hashCode() {
+      return 31 * super.hashCode() + Objects.hashCode(parser);
+    }
+
+    @Override
+    public boolean equals(final Object obj) {
+      if (!super.equals(obj)) {
+        return false;
+      }
+      final CustomArgument<?> other = (CustomArgument<?>) obj;
+      return Objects.equals(parser, other.parser);
+    }
+
+    @Override
+    public String toString() {
+      return toStringWithMore("parser=" + parser);
     }
   }
 }

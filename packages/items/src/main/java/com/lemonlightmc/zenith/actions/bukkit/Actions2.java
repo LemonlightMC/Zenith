@@ -24,8 +24,11 @@ public class Actions2 {
      */
     public static class PotionEffectAction extends Action {
 
+        /** Potion configuration to apply/clear. */
         private final Potion potion;
+        /** Whether to clear effects instead of applying. */
         private final boolean clear;
+        /** Whether to apply to all online players. */
         private final boolean broadcast;
 
         /**

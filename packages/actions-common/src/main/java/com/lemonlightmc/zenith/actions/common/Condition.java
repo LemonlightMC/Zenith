@@ -8,10 +8,16 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * A composable condition tree.
+ * A composable condition tree used to gate action execution.
  */
 public interface Condition {
 
+    /**
+     * Evaluates this condition against the given context.
+     *
+     * @param context the action context
+     * @return {@code true} if the condition passes, otherwise {@code false}
+     */
     boolean test(ActionContext context);
 
     default Condition and(final Condition other) {

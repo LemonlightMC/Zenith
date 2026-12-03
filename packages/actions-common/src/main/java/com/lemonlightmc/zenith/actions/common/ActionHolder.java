@@ -10,8 +10,22 @@ import org.bukkit.entity.Player;
 import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
 import com.lemonlightmc.zenith.actions.common.Actions.DelayAction;
 
+/**
+ * Holds an ordered list of {@link Action}s with an optional gate condition and failure message.
+ *
+ * @param actions the action list (may be {@code null} when empty)
+ * @param condition optional condition that must pass before running actions
+ * @param conditionFailureMsg optional message sent when the condition fails
+ */
 public record ActionHolder(List<Action> actions, Condition condition,
         String conditionFailureMsg) {
+    /**
+     * Canonical constructor that normalizes empty lists to {@code null} and blank messages to {@code null}.
+     *
+     * @param actions the action list
+     * @param condition optional gate condition
+     * @param conditionFailureMsg optional failure message
+     */
     public ActionHolder(final List<Action> actions, final Condition condition, final String conditionFailureMsg) {
         this.actions = actions != null && actions.isEmpty() ? null : actions;
         this.condition = condition;
@@ -19,18 +33,37 @@ public record ActionHolder(List<Action> actions, Condition condition,
                 : conditionFailureMsg;
     }
 
+    /**
+     * Creates a holder with no failure message.
+     *
+     * @param actions the action list
+     * @param condition optional gate condition
+     */
     public ActionHolder(final List<Action> actions, final Condition condition) {
         this(actions != null && actions.isEmpty() ? null : actions, condition, null);
     }
 
+    /**
+     * Creates a holder with no condition or failure message.
+     *
+     * @param actions the action list
+     */
     public ActionHolder(final List<Action> actions) {
         this(actions != null && actions.isEmpty() ? null : actions, null, null);
     }
 
+    /**
+     * Creates an empty holder.
+     */
     public ActionHolder() {
         this(List.of(), null, null);
     }
 
+    /**
+     * Executes the held actions for the given context (scheduled shortly after invocation).
+     *
+     * @param context the action context
+     */
     public void execute(final ActionContext context) {
         if (context == null || context.isStopped()) {
             return;
@@ -38,6 +71,11 @@ public record ActionHolder(List<Action> actions, Condition condition,
         GlobalScheduler.runLater(() -> runFrom(context, 0), 1);
     }
 
+    /**
+     * Executes the held actions for the given sender.
+     *
+     * @param sender the command sender
+     */
     public void execute(final CommandSender sender) {
         if (sender == null) {
             return;
@@ -45,6 +83,12 @@ public record ActionHolder(List<Action> actions, Condition condition,
         GlobalScheduler.runLater(() -> runFrom(new ActionContext(sender), 0), 1);
     }
 
+    /**
+     * Executes the held actions for the given sender and player.
+     *
+     * @param sender the command sender
+     * @param player the player context
+     */
     public void execute(final CommandSender sender, final Player player) {
         if (sender == null) {
             return;
@@ -116,6 +160,12 @@ public record ActionHolder(List<Action> actions, Condition condition,
         }
     }
 
+    /**
+     * Adds a single action to this holder.
+     *
+     * @param action the action to add
+     * @return this holder for chaining
+     */
     public ActionHolder addActions(final Action action) {
         if (action == null || actions == null) {
             return this;
@@ -124,6 +174,12 @@ public record ActionHolder(List<Action> actions, Condition condition,
         return this;
     }
 
+    /**
+     * Adds multiple actions to this holder.
+     *
+     * @param toAdd the actions to add
+     * @return this holder for chaining
+     */
     @SafeVarargs
     public final ActionHolder addActions(final Action... toAdd) {
         if (toAdd == null || toAdd.length == 0 || actions == null) {
@@ -133,6 +189,12 @@ public record ActionHolder(List<Action> actions, Condition condition,
         return this;
     }
 
+    /**
+     * Adds actions from a collection to this holder.
+     *
+     * @param toAdd the actions to add
+     * @return this holder for chaining
+     */
     public ActionHolder addActions(final Collection<? extends Action> toAdd) {
         if (toAdd == null || toAdd.isEmpty() || actions == null) {
             return this;
@@ -141,6 +203,12 @@ public record ActionHolder(List<Action> actions, Condition condition,
         return this;
     }
 
+    /**
+     * Removes a single action from this holder.
+     *
+     * @param action the action to remove
+     * @return this holder for chaining
+     */
     public ActionHolder removeActions(final Action action) {
         if (action == null || actions == null) {
             return this;
@@ -149,6 +217,12 @@ public record ActionHolder(List<Action> actions, Condition condition,
         return this;
     }
 
+    /**
+     * Removes multiple actions from this holder.
+     *
+     * @param toRemove the actions to remove
+     * @return this holder for chaining
+     */
     @SafeVarargs
     public final ActionHolder removeActions(final Action... toRemove) {
         if (toRemove == null || toRemove.length == 0 || actions == null) {
@@ -158,6 +232,12 @@ public record ActionHolder(List<Action> actions, Condition condition,
         return this;
     }
 
+    /**
+     * Removes actions contained in the given collection from this holder.
+     *
+     * @param toRemove the actions to remove
+     * @return this holder for chaining
+     */
     public ActionHolder removeActions(final Collection<? extends Action> toRemove) {
         if (toRemove == null || toRemove.isEmpty() || actions == null) {
             return this;
@@ -166,6 +246,11 @@ public record ActionHolder(List<Action> actions, Condition condition,
         return this;
     }
 
+    /**
+     * Clears all actions from this holder.
+     *
+     * @return this holder for chaining
+     */
     public ActionHolder clearActions() {
         if (actions != null) {
             actions.clear();
@@ -173,22 +258,48 @@ public record ActionHolder(List<Action> actions, Condition condition,
         return this;
     }
 
+    /**
+     * Checks whether this holder contains the given action.
+     *
+     * @param action the action to check
+     * @return {@code true} if present, otherwise {@code false}
+     */
     public boolean hasAction(final Action action) {
         return action != null && actions != null && actions.contains(action);
     }
 
+    /**
+     * Checks whether this holder has any actions.
+     *
+     * @return {@code true} if one or more actions are present, otherwise {@code false}
+     */
     public boolean hasActions() {
         return actions != null && !actions.isEmpty();
     }
 
+    /**
+     * Checks whether this holder is empty.
+     *
+     * @return {@code true} if no actions are present, otherwise {@code false}
+     */
     public boolean isEmpty() {
         return actions == null || actions.isEmpty();
     }
 
+    /**
+     * Returns an unmodifiable view of the actions list.
+     *
+     * @return unmodifiable actions list, or an empty list if none
+     */
     public List<Action> actions() {
         return actions == null ? List.of() : Collections.unmodifiableList(actions);
     }
 
+    /**
+     * Returns the number of actions in this holder.
+     *
+     * @return action count
+     */
     public int size() {
         return actions == null ? 0 : actions.size();
     }

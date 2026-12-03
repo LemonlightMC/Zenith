@@ -18,15 +18,29 @@ import com.lemonlightmc.zenith.scheduler.GlobalScheduler;
  */
 public class Actions {
 
+  /**
+   * Action that stops further execution of the current action chain.
+   */
   public static final class StopAction extends Action {
+    /**
+     * Creates a stop action with no conditions.
+     */
     public StopAction() {
       super(null, true);
     }
 
+    /**
+     * Creates a stop action with the given conditions.
+     *
+     * @param conditions the conditions required to execute this action
+     */
     public StopAction(final Condition conditions) {
       super(conditions, true);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected boolean run(final ActionContext context) {
       context.stop();
@@ -34,49 +48,105 @@ public class Actions {
     }
   }
 
+  /**
+   * Action that introduces a delay (handled by the action runner).
+   */
   public static class DelayAction extends Action {
 
+    /** Delay duration in ticks. */
     private final long delayTicks;
 
+    /**
+     * Creates a delay action from the given duration.
+     *
+     * @param duration the delay duration
+     */
     public DelayAction(final Duration duration) {
       super(null, true);
       this.delayTicks = Math.max(0L, duration.getSeconds() * 20);
     }
 
+    /**
+     * Creates a delay action from the given duration and conditions.
+     *
+     * @param duration the delay duration
+     * @param conditions the conditions required to execute this action
+     */
     public DelayAction(final Duration duration, final Condition conditions) {
       super(conditions, true);
       this.delayTicks = Math.max(0L, duration.getSeconds() * 20);
     }
 
+    /**
+     * Returns the delay in ticks.
+     *
+     * @return delay ticks
+     */
     public long getDelayTicks() {
       return delayTicks;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected boolean run(final ActionContext context) {
       return true;
     }
   }
 
+  /**
+   * Action that logs a message with optional player placeholder substitution.
+   */
   public static class LogAction extends Action {
 
+    /** Default logger instance for this action type. */
     private static final Logger LOGGER = Logger.getLogger(LogAction.class.getName());
+    /** Message template to log. */
     private final String message;
+    /** Log level. */
     private final Level level;
+    /** Optional logger name override. */
     private final String loggerName;
 
+    /**
+     * Creates a log action with INFO level.
+     *
+     * @param message the message to log
+     */
     public LogAction(final String message) {
       this(message, Level.INFO, null, null);
     }
 
+    /**
+     * Creates a log action with the given level.
+     *
+     * @param message the message to log
+     * @param level the log level
+     */
     public LogAction(final String message, final Level level) {
       this(message, level, null, null);
     }
 
+    /**
+     * Creates a log action with the given level and logger name.
+     *
+     * @param message the message to log
+     * @param level the log level
+     * @param loggerName optional logger name
+     */
     public LogAction(final String message, final Level level, final String loggerName) {
       this(message, level, loggerName, null);
     }
 
+    /**
+     * Creates a log action with conditions.
+     *
+     * @param message the message to log
+     * @param level the log level
+     * @param loggerName optional logger name
+     * @param conditions execution conditions
+     */
     public LogAction(final String message, final Level level, final String loggerName,
         final Condition conditions) {
       super(conditions, true);
@@ -85,6 +155,15 @@ public class Actions {
       this.loggerName = loggerName;
     }
 
+    /**
+     * Creates a log action with conditions and sync mode.
+     *
+     * @param message the message to log
+     * @param level the log level
+     * @param loggerName optional logger name
+     * @param conditions execution conditions
+     * @param useSync whether to execute synchronously
+     */
     public LogAction(final String message, final Level level, final String loggerName,
         final Condition conditions, final boolean useSync) {
       super(conditions, useSync);
@@ -93,6 +172,9 @@ public class Actions {
       this.loggerName = loggerName;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected boolean run(final ActionContext context) {
       String out = message;
@@ -108,25 +190,52 @@ public class Actions {
     }
   }
 
+  /**
+   * Action that executes one randomly selected child action.
+   */
   public static class RandomAction extends Action {
 
+    /** Candidate actions. */
     private final List<Action> actions;
 
+    /**
+     * Creates a random action from the given actions.
+     *
+     * @param actions the candidate actions
+     */
     @SafeVarargs
     public RandomAction(final Action... actions) {
       this(actions == null ? Collections.emptyList() : Arrays.asList(actions), null);
     }
 
+    /**
+     * Creates a random action from the given collection.
+     *
+     * @param actions the candidate actions
+     */
     public RandomAction(final Collection<? extends Action> actions) {
       this(actions, null);
     }
 
+    /**
+     * Creates a random action with conditions.
+     *
+     * @param actions the candidate actions
+     * @param conditions execution conditions
+     */
     public RandomAction(final Collection<? extends Action> actions,
         final Condition conditions) {
       super(conditions);
       this.actions = actions == null ? Collections.emptyList() : new ArrayList<>(actions);
     }
 
+    /**
+     * Creates a random action with conditions and sync mode.
+     *
+     * @param actions the candidate actions
+     * @param conditions execution conditions
+     * @param useSync whether to execute synchronously
+     */
     public RandomAction(final Collection<? extends Action> actions,
         final Condition conditions,
         final boolean useSync) {
@@ -134,6 +243,9 @@ public class Actions {
       this.actions = actions == null ? Collections.emptyList() : new ArrayList<>(actions);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected boolean run(final ActionContext context) {
       final List<Action> candidates = new ArrayList<>();
@@ -150,23 +262,48 @@ public class Actions {
     }
   }
 
+  /**
+   * Action that executes a child action chosen by weighted random selection.
+   */
   public static class WeightedRandomAction extends Action {
 
+    /** Weighted entries. */
     private final List<Entry> entries = new ArrayList<>();
 
+    /**
+     * A weighted action entry.
+     */
     public static final class Entry {
+      /** The action to run. */
       private final Action action;
+      /** The selection weight. */
       private final double weight;
 
+      /**
+       * Creates a weighted entry.
+       *
+       * @param action the action
+       * @param weight the weight (non-negative)
+       */
       public Entry(final Action action, final double weight) {
         this.action = action;
         this.weight = weight;
       }
 
+      /**
+       * Returns the action.
+       *
+       * @return the action
+       */
       public Action getAction() {
         return action;
       }
 
+      /**
+       * Returns the weight.
+       *
+       * @return the weight
+       */
       public double getWeight() {
         return weight;
       }
@@ -244,11 +381,18 @@ public class Actions {
     }
   }
 
+  /**
+   * Action that repeats a set of child actions a number of times.
+   */
   public static class RepeatAction extends Action {
 
+    /** Actions to repeat. */
     private final List<Action> actions;
+    /** Number of times to repeat. */
     private final int times;
+    /** Interval between repetitions in ticks. */
     private final long intervalTicks;
+    /** Initial delay before first repetition in ticks. */
     private final long initialDelayTicks;
 
     public RepeatAction(final Action action, final int times) {
@@ -264,6 +408,15 @@ public class Actions {
       this(actions, times, 0L, 0L, null);
     }
 
+    /**
+     * Creates a repeat action.
+     *
+     * @param actions actions to repeat
+     * @param times number of repetitions
+     * @param intervalTicks ticks between repetitions
+     * @param initialDelayTicks initial delay in ticks
+     * @param conditions execution conditions
+     */
     public RepeatAction(final Collection<? extends Action> actions, final int times,
         final long intervalTicks,
         final long initialDelayTicks, final Condition conditions) {

@@ -66,19 +66,41 @@ public class Actions {
   }
 
 
+  /**
+   * Action that dispatches a console command, with optional {@code %player%} substitution.
+   */
   public static class ConsoleCommandAction extends Action {
 
+    /** Command string to dispatch. */
     private final String command;
 
+    /**
+     * Creates a console command action.
+     *
+     * @param command the command to run
+     */
     public ConsoleCommandAction(final String command) {
       this(command, null);
     }
 
+    /**
+     * Creates a console command action with conditions.
+     *
+     * @param command the command to run
+     * @param conditions execution conditions
+     */
     public ConsoleCommandAction(final String command, final Condition conditions) {
       super(conditions);
       this.command = command;
     }
 
+    /**
+     * Creates a console command action with conditions and sync mode.
+     *
+     * @param command the command to run
+     * @param conditions execution conditions
+     * @param useSync whether to execute synchronously
+     */
     public ConsoleCommandAction(final String command, final Condition conditions,
         final boolean useSync) {
       super(conditions, useSync);

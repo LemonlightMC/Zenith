@@ -107,6 +107,7 @@ public enum DurationFormatter {
    * Formats the given duration using this formatter's settings.
    *
    * @param duration the duration to format
+   * @param unit the unit of the provided duration; the current implementation formats the value as seconds
    * @return the formatted duration string
    */
   public String format(final long duration, final PolyTimeUnit unit) {

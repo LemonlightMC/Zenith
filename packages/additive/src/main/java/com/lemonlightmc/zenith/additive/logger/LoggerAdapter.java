@@ -554,6 +554,12 @@ public final class LoggerAdapter implements LocationAwareLogger {
         }
     }
 
+    /**
+     * Logs a trace-level message.
+     *
+     * @param message the message to log
+     * @return this logger adapter for chaining
+     */
     public LoggerAdapter trace(final Object message) {
         if (isTraceEnabled()) {
             handleLogging(Level.FINER, null, String.valueOf(message), null, null);
@@ -561,6 +567,13 @@ public final class LoggerAdapter implements LocationAwareLogger {
         return this;
     }
 
+    /**
+     * Logs a trace-level message with a throwable.
+     *
+     * @param message the message to log
+     * @param throwable the throwable to log
+     * @return this logger adapter for chaining
+     */
     public LoggerAdapter trace(final Object message, final Throwable throwable) {
         if (isTraceEnabled()) {
             handleLogging(Level.FINER, null, String.valueOf(message), null, throwable);
@@ -568,6 +581,15 @@ public final class LoggerAdapter implements LocationAwareLogger {
         return this;
     }
 
+    /**
+     * Logs a trace-level formatted message with three parameters.
+     *
+     * @param message the message format string
+     * @param p0 the first message parameter
+     * @param p1 the second message parameter
+     * @param p2 the third message parameter
+     * @return this logger adapter for chaining
+     */
     public LoggerAdapter trace(final String message, final Object p0, final Object p1, final Object p2) {
         if (isTraceEnabled()) {
             handleArgArray(Level.FINER, null, message, p0, p1, p2);
@@ -575,6 +597,16 @@ public final class LoggerAdapter implements LocationAwareLogger {
         return this;
     }
 
+    /**
+     * Logs a trace-level formatted message with four parameters.
+     *
+     * @param message the message format string
+     * @param p0 the first message parameter
+     * @param p1 the second message parameter
+     * @param p2 the third message parameter
+     * @param p3 the fourth message parameter
+     * @return this logger adapter for chaining
+     */
     public LoggerAdapter trace(final String message, final Object p0, final Object p1, final Object p2,
             final Object p3) {
         if (isTraceEnabled()) {
@@ -583,6 +615,13 @@ public final class LoggerAdapter implements LocationAwareLogger {
         return this;
     }
 
+    /**
+     * Logs a trace-level message supplied lazily with a throwable.
+     *
+     * @param messageSupplier the supplier providing the log message
+     * @param throwable the throwable to log
+     * @return this logger adapter for chaining
+     */
     public LoggerAdapter trace(final Supplier<?> messageSupplier, final Throwable throwable) {
         if (isTraceEnabled()) {
             handleLogging(Level.FINER, null, String.valueOf(messageSupplier.get()), null, throwable);
@@ -590,6 +629,13 @@ public final class LoggerAdapter implements LocationAwareLogger {
         return this;
     }
 
+    /**
+     * Logs a trace-level formatted message supplied lazily.
+     *
+     * @param messageSupplier the supplier providing the log message
+     * @param paramSuppliers the suppliers providing parameter values
+     * @return this logger adapter for chaining
+     */
     public LoggerAdapter trace(final Supplier<?> messageSupplier, final Supplier<?>... paramSuppliers) {
         if (isTraceEnabled()) {
             handleArgArray(Level.FINER, null, String.valueOf(messageSupplier.get()), paramSuppliers);

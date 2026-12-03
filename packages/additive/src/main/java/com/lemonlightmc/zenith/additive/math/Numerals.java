@@ -7,6 +7,7 @@ import java.util.Map;
  * Utility methods for numeral conversions.
  */
 public class Numerals {
+  /** Mapping of Roman numeral tokens to their integer values, ordered by descending value. */
   private static final LinkedHashMap<String, Integer> roman_numerals = new LinkedHashMap<String, Integer>();
 
   static {

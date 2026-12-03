@@ -88,6 +88,15 @@ public record FileResult(boolean success, boolean invalid, boolean failed, Strin
     return this;
   }
 
+  /**
+   * Throws the provided exception if this result represents a failure.
+   *
+   * @param <E> the runtime exception type to throw
+   * @param exception the exception to throw when the result has failed
+   * @return this result if no failure occurred
+   * @throws FileException if the result failed and {@code exception} is {@code null}
+   * @throws E if the result failed and {@code exception} is not {@code null}
+   */
   public <E extends RuntimeException> FileResult throwIfFailed(final E exception) {
     if (!failed) {
       return this;
@@ -98,6 +107,18 @@ public record FileResult(boolean success, boolean invalid, boolean failed, Strin
     throw exception;
   }
 
+  /**
+   * Throws an exception of the given type if this result represents a failure.
+   *
+   * <p>The exception type must declare a {@link String} constructor. If instantiation fails, a {@link FileException}
+   * is thrown instead.
+   *
+   * @param <E> the runtime exception type to throw
+   * @param exceptionType the exception class to instantiate when the result has failed
+   * @return this result if no failure occurred
+   * @throws FileException if the result failed and the requested exception cannot be created
+   * @throws E if the result failed and the requested exception is created successfully
+   */
   public <E extends RuntimeException> FileResult throwIfFailed(final Class<E> exceptionType) {
     if (!failed) {
       return this;
@@ -120,6 +141,19 @@ public record FileResult(boolean success, boolean invalid, boolean failed, Strin
     throw ex;
   }
 
+  /**
+   * Throws an exception of the given type with a prefixed message if this result represents a failure.
+   *
+   * <p>The exception type must declare a {@link String} constructor. If instantiation fails, a {@link FileException}
+   * is thrown instead.
+   *
+   * @param <E> the runtime exception type to throw
+   * @param exceptionType the exception class to instantiate when the result has failed
+   * @param message2 the message prefix to prepend to this result's message
+   * @return this result if no failure occurred
+   * @throws FileException if the result failed and the requested exception cannot be created
+   * @throws E if the result failed and the requested exception is created successfully
+   */
   public <E extends RuntimeException> FileResult throwIfFailedWith(final Class<E> exceptionType,
       final String message2) {
     if (!failed) {

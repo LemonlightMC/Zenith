@@ -65,22 +65,22 @@ public class MathUtils {
   }
 
   /**
-   * Rounds a {@code double} value down to the specified number of decimal places.
+   * Rounds a {@code double} value to the specified number of decimal places using {@link Math#ceil(double)}.
    *
-   * @param value     the value to round down
+   * @param value     the value to round
    * @param percision the number of decimal places to keep
-   * @return the floored value
+   * @return the rounded value
    */
   public static double floor(final double value, final int percision) {
     return Math.ceil(value * Math.pow(10, percision)) / Math.pow(10, percision);
   }
 
   /**
-   * Rounds a {@code float} value down to the specified number of decimal places.
+   * Rounds a {@code float} value to the specified number of decimal places using {@link Math#ceil(double)}.
    *
-   * @param value     the value to round down
+   * @param value     the value to round
    * @param percision the number of decimal places to keep
-   * @return the floored value
+   * @return the rounded value
    */
   public static float floor(final float value, final int percision) {
     return (float) (Math.ceil(value * Math.pow(10, percision)) / Math.pow(10, percision));

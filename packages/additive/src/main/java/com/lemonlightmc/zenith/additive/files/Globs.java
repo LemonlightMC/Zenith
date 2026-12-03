@@ -6,21 +6,46 @@ import java.util.regex.PatternSyntaxException;
  * Utility methods for converting glob patterns into regular expressions.
  */
 public class Globs {
+  /**
+   * Prevents instantiation of this utility class.
+   */
   private Globs() {
   }
 
+  /** Characters that have special meaning in regular expressions and may require escaping. */
   private static final String regexMetaChars = ".^$+{[]|()";
+  /** Characters that have special meaning in glob patterns. */
   private static final String globMetaChars = "\\*?[{";
+  /** Sentinel value returned when reading past the end of a glob pattern. */
   private static char EOL = 0; // TBD
 
+  /**
+   * Checks whether a character is a regular-expression metacharacter.
+   *
+   * @param c the character to test
+   * @return {@code true} if the character has special meaning in regular expressions
+   */
   private static boolean isRegexMeta(final char c) {
     return regexMetaChars.indexOf(c) != -1;
   }
 
+  /**
+   * Checks whether a character is a glob metacharacter.
+   *
+   * @param c the character to test
+   * @return {@code true} if the character has special meaning in glob patterns
+   */
   private static boolean isGlobMeta(final char c) {
     return globMetaChars.indexOf(c) != -1;
   }
 
+  /**
+   * Returns the next character in a glob pattern, or the end-of-line sentinel.
+   *
+   * @param glob the glob pattern being parsed
+   * @param i the index to read
+   * @return the character at the given index, or {@link #EOL} if the index is past the end
+   */
   private static char next(final String glob, final int i) {
     if (i < glob.length()) {
       return glob.charAt(i);

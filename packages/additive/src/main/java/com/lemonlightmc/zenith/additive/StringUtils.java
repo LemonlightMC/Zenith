@@ -142,10 +142,22 @@ public class StringUtils {
     return str.isEmpty() ? null : str.toLowerCase(Locale.ROOT);
   }
 
+  /**
+   * Converts the given string to lowercase using the root locale.
+   *
+   * @param str the string to convert
+   * @return the lowercased string, or {@code null} if {@code str} is {@code null}
+   */
   public static String lowercase(final String str) {
     return str == null ? null : str.toLowerCase(Locale.ROOT);
   }
 
+  /**
+   * Converts the given string to uppercase using the root locale.
+   *
+   * @param str the string to convert
+   * @return the uppercased string, or {@code null} if {@code str} is {@code null}
+   */
   public static String uppercase(final String str) {
     return str == null ? null : str.toUpperCase(Locale.ROOT);
   }

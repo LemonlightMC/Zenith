@@ -40,11 +40,17 @@ public class TimeRange {
     return min + "-" + max;
   }
 
+  /**
+   * {@inheritDoc}
+   */
   @Override
   public int hashCode() {
     return 31 * (31 + min) + max;
   }
 
+  /**
+   * {@inheritDoc}
+   */
   @Override
   public boolean equals(Object obj) {
     if (this == obj) {
@@ -57,6 +63,9 @@ public class TimeRange {
     return min == other.min && max == other.max;
   }
 
+  /**
+   * {@inheritDoc}
+   */
   @Override
   public String toString() {
     return "TimeRange [min=" + min + ", max=" + max + "]";

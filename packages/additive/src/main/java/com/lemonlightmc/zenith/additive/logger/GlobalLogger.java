@@ -277,6 +277,14 @@ public final class GlobalLogger {
     return createLogger(canonicalName != null ? canonicalName : cls.getName(), level, null);
   }
 
+  /**
+   * Creates or retrieves a logger adapter with the given name, level, and optional parent.
+   *
+   * @param name the logger name
+   * @param level the requested log level, or {@code null} to resolve from defaults
+   * @param parent the optional parent SLF4J logger
+   * @return an existing or newly created logger adapter
+   */
   private static LoggerAdapter createLogger(String name, Level level, final Logger parent) {
     // the root logger is called "" in JUL
     if (name.equalsIgnoreCase(Logger.ROOT_LOGGER_NAME)) {
@@ -314,122 +322,297 @@ public final class GlobalLogger {
     return loggerRegistry.containsKey(name);
   }
 
+  /**
+   * Logs a trace-level message using the shared root logger.
+   *
+   * @param msg the message to log
+   */
   public static void trace(final String msg) {
     globalLogger.get().trace(msg);
   }
 
+  /**
+   * Logs a trace-level formatted message with one argument using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg the message argument
+   */
   public static void trace(final String msg, final Object arg) {
     globalLogger.get().trace(msg, arg);
   }
 
+  /**
+   * Logs a trace-level formatted message with two arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg1 the first message argument
+   * @param arg2 the second message argument
+   */
   public static void trace(final String msg, final Object arg1, final Object arg2) {
     globalLogger.get().trace(msg, arg1, arg2);
   }
 
+  /**
+   * Logs a trace-level formatted message with arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arguments the message arguments
+   */
   public static void trace(final String msg, final Object... arguments) {
     globalLogger.get().trace(msg, arguments);
   }
 
+  /**
+   * Logs a trace-level message supplied lazily using the shared root logger.
+   *
+   * @param msgSupplier the supplier providing the log message
+   */
   public static void trace(final Supplier<?> msgSupplier) {
     globalLogger.get().trace(msgSupplier);
   }
 
+  /**
+   * Logs a trace-level formatted message with lazily supplied parameters using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param paramSuppliers the suppliers providing parameter values
+   */
   public static void trace(final String msg, final Supplier<?>... paramSuppliers) {
     globalLogger.get().trace(msg, paramSuppliers);
   }
 
+  /**
+   * Logs a debug-level message using the shared root logger.
+   *
+   * @param msg the message to log
+   */
   public static void debug(final String msg) {
     globalLogger.get().debug(msg);
   }
 
+  /**
+   * Logs a debug-level formatted message with one argument using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg the message argument
+   */
   public static void debug(final String msg, final Object arg) {
     globalLogger.get().debug(msg, arg);
   }
 
+  /**
+   * Logs a debug-level formatted message with two arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg1 the first message argument
+   * @param arg2 the second message argument
+   */
   public static void debug(final String msg, final Object arg1, final Object arg2) {
     globalLogger.get().debug(msg, arg1, arg2);
   }
 
+  /**
+   * Logs a debug-level formatted message with arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arguments the message arguments
+   */
   public static void debug(final String msg, final Object... arguments) {
     globalLogger.get().debug(msg, arguments);
   }
 
+  /**
+   * Logs a debug-level message supplied lazily using the shared root logger.
+   *
+   * @param msgSupplier the supplier providing the log message
+   */
   public static void debug(final Supplier<?> msgSupplier) {
     globalLogger.get().debug(msgSupplier);
   }
 
+  /**
+   * Logs a debug-level formatted message with lazily supplied parameters using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param paramSuppliers the suppliers providing parameter values
+   */
   public static void debug(final String msg, final Supplier<?>... paramSuppliers) {
     globalLogger.get().debug(msg, paramSuppliers);
   }
 
+  /**
+   * Logs an info-level message using the shared root logger.
+   *
+   * @param msg the message to log
+   */
   public static void info(final String msg) {
     globalLogger.get().info(msg);
   }
 
+  /**
+   * Logs an info-level formatted message with one argument using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg the message argument
+   */
   public static void info(final String msg, final Object arg) {
     globalLogger.get().info(msg, arg);
   }
 
+  /**
+   * Logs an info-level formatted message with two arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg1 the first message argument
+   * @param arg2 the second message argument
+   */
   public static void info(final String msg, final Object arg1, final Object arg2) {
     globalLogger.get().info(msg, arg1, arg2);
   }
 
+  /**
+   * Logs an info-level formatted message with arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arguments the message arguments
+   */
   public static void info(final String msg, final Object... arguments) {
     globalLogger.get().info(msg, arguments);
   }
 
+  /**
+   * Logs an info-level message supplied lazily using the shared root logger.
+   *
+   * @param msgSupplier the supplier providing the log message
+   */
   public static void info(final Supplier<?> msgSupplier) {
     globalLogger.get().info(msgSupplier);
   }
 
+  /**
+   * Logs an info-level formatted message with lazily supplied parameters using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param paramSuppliers the suppliers providing parameter values
+   */
   public static void info(final String msg, final Supplier<?>... paramSuppliers) {
     globalLogger.get().info(msg, paramSuppliers);
   }
 
+  /**
+   * Logs a warn-level message using the shared root logger.
+   *
+   * @param msg the message to log
+   */
   public static void warn(final String msg) {
     globalLogger.get().warn(msg);
   }
 
+  /**
+   * Logs a warn-level formatted message with one argument using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg the message argument
+   */
   public static void warn(final String msg, final Object arg) {
     globalLogger.get().warn(msg, arg);
   }
 
+  /**
+   * Logs a warn-level formatted message with two arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg1 the first message argument
+   * @param arg2 the second message argument
+   */
   public static void warn(final String msg, final Object arg1, final Object arg2) {
     globalLogger.get().warn(msg, arg1, arg2);
   }
 
+  /**
+   * Logs a warn-level formatted message with arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arguments the message arguments
+   */
   public static void warn(final String msg, final Object... arguments) {
     globalLogger.get().warn(msg, arguments);
   }
 
+  /**
+   * Logs a warn-level message supplied lazily using the shared root logger.
+   *
+   * @param msgSupplier the supplier providing the log message
+   */
   public static void warn(final Supplier<?> msgSupplier) {
     globalLogger.get().warn(msgSupplier);
   }
 
+  /**
+   * Logs a warn-level formatted message with lazily supplied parameters using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param paramSuppliers the suppliers providing parameter values
+   */
   public static void warn(final String msg, final Supplier<?>... paramSuppliers) {
     globalLogger.get().warn(msg, paramSuppliers);
   }
 
+  /**
+   * Logs an error-level message using the shared root logger.
+   *
+   * @param msg the message to log
+   */
   public static void error(final String msg) {
     globalLogger.get().error(msg);
   }
 
+  /**
+   * Logs an error-level formatted message with one argument using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg the message argument
+   */
   public static void error(final String msg, final Object arg) {
     globalLogger.get().error(msg, arg);
   }
 
+  /**
+   * Logs an error-level formatted message with two arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arg1 the first message argument
+   * @param arg2 the second message argument
+   */
   public static void error(final String msg, final Object arg1, final Object arg2) {
     globalLogger.get().error(msg, arg1, arg2);
   }
 
+  /**
+   * Logs an error-level formatted message with arguments using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param arguments the message arguments
+   */
   public static void error(final String msg, final Object... arguments) {
     globalLogger.get().error(msg, arguments);
   }
 
+  /**
+   * Logs an error-level message supplied lazily using the shared root logger.
+   *
+   * @param msgSupplier the supplier providing the log message
+   */
   public static void error(final Supplier<?> msgSupplier) {
     globalLogger.get().error(msgSupplier);
   }
 
+  /**
+   * Logs an error-level formatted message with lazily supplied parameters using the shared root logger.
+   *
+   * @param msg the message format string
+   * @param paramSuppliers the suppliers providing parameter values
+   */
   public static void error(final String msg, final Supplier<?>... paramSuppliers) {
     globalLogger.get().error(msg, paramSuppliers);
   }

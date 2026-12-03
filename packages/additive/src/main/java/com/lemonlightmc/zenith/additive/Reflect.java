@@ -517,7 +517,7 @@ public class Reflect {
    *
    * @param method method to make accessible
    * @return the provided method
-   * @throws ReflectiveOperationException if reflective access fails in an unexpected way
+   * @throws ReflectiveOperationException never thrown by this implementation; declared for signature compatibility
    */
   public static Method setAccessible(final Method method) throws ReflectiveOperationException {
     try {
@@ -533,7 +533,7 @@ public class Reflect {
    * @param constructor constructor to make accessible
    * @param <T> constructor type parameter
    * @return the provided constructor
-   * @throws ReflectiveOperationException if reflective access fails in an unexpected way
+   * @throws ReflectiveOperationException never thrown by this implementation; declared for signature compatibility
    */
   public static <T> Constructor<T> setAccessible(final Constructor<T> constructor) throws ReflectiveOperationException {
     try {

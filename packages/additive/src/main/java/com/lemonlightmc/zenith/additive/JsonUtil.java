@@ -389,10 +389,10 @@ public class JsonUtil {
   }
 
   /**
-   * Converts the given element to a {@link JsonArray} when possible.
+   * Converts the given element to a {@link JsonArray} when the element is a JSON object.
    *
    * @param element element to convert
-   * @return the element as a {@link JsonArray}, or {@code null} if it is not an array
+   * @return the element as a {@link JsonArray}, or {@code null} if the element is {@code null} or not a JSON object
    */
   public static JsonArray toJsonArray(final JsonElement element) {
     return element != null && element.isJsonObject() ? element.getAsJsonArray() : null;

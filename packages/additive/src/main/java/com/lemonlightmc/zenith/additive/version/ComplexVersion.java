@@ -45,6 +45,17 @@ public class ComplexVersion extends Version {
   private final Integer buildNumber;
   private final String buildMetadata;
 
+  /**
+   * Creates a complex version from fully parsed components.
+   *
+   * @param raw the original version string
+   * @param prefix the optional version prefix
+   * @param components the numeric version components
+   * @param qualifier the optional qualifier
+   * @param buildNumber the optional build number extracted from the version
+   * @param buildMetadata the optional build metadata after {@code +}
+   * @throws IllegalArgumentException if {@code raw} is empty, {@code components} is null, or any component is negative
+   */
   private ComplexVersion(final String raw, final String prefix, final int[] components,
       final String qualifier, final Integer buildNumber,
       final String buildMetadata) {
@@ -99,6 +110,12 @@ public class ComplexVersion extends Version {
     this(parse(raw));
   }
 
+  /**
+   * Creates a copy of an existing complex version.
+   *
+   * @param version the complex version to copy
+   * @throws IllegalArgumentException if {@code version} is {@code null}
+   */
   public ComplexVersion(final ComplexVersion version) {
     if (version == null) {
       throw new IllegalArgumentException("Version cannot be null");
@@ -111,6 +128,16 @@ public class ComplexVersion extends Version {
     this.buildMetadata = version.buildMetadata;
   }
 
+  /**
+   * Parses a raw version string into a {@link ComplexVersion}.
+   *
+   * <p>This parser supports prefixed numeric versions, qualifiers, build metadata, build-number-only
+   * formats, and a numeric fallback for otherwise unrecognized strings containing digits.
+   *
+   * @param raw the raw version string to parse
+   * @return the parsed complex version
+   * @throws IllegalArgumentException if {@code raw} is null, empty, or cannot be parsed
+   */
   public static ComplexVersion parse(String raw) {
     if (raw == null) {
       throw new IllegalArgumentException("Version string cannot be empty");
@@ -179,7 +206,10 @@ public class ComplexVersion extends Version {
   }
 
   /**
-   * Try to parse a version string, returning null if parsing fails.
+   * Attempts to parse a version string, returning {@code null} when parsing fails.
+   *
+   * @param raw the raw version string to parse
+   * @return the parsed version, or {@code null} if parsing fails
    */
   public static ComplexVersion tryParse(final String raw) {
     try {
@@ -234,6 +264,12 @@ public class ComplexVersion extends Version {
     return components.length > 2 ? components[2] : 0;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @return the extracted build number as an {@code int}
+   * @throws NullPointerException if this version has no build number
+   */
   @Override
   public int build() {
     return buildNumber;
@@ -267,6 +303,16 @@ public class ComplexVersion extends Version {
     return buildNumber;
   }
 
+  /**
+   * Compares this complex version to another version.
+   *
+   * <p>Numeric components are compared first. If they are equal, qualifiers and build numbers are
+   * used to determine precedence, with release versions considered newer than pre-release versions.
+   *
+   * @param v the version to compare against
+   * @return a negative integer, zero, or a positive integer as this version is older than, equal to, or newer than {@code v}; returns {@code 1} when {@code v} is {@code null}
+   * @throws IllegalArgumentException if {@code v} is not a {@link ComplexVersion}
+   */
   @Override
   public int compareTo(final Version v) {
     if (v == null) {
@@ -323,6 +369,12 @@ public class ComplexVersion extends Version {
     return this.qualifier.compareToIgnoreCase(other.qualifier);
   }
 
+  /**
+   * Resolves the ordering index for a normalized qualifier string.
+   *
+   * @param qual the normalized qualifier string containing only lowercase letters
+   * @return the qualifier order index, or a middle index when no known qualifier is matched
+   */
   private static int findQualifierIndex(final String qual) {
     for (int i = 0; i < QUALIFIER_ORDER.size(); i++) {
       if (qual.contains(QUALIFIER_ORDER.get(i))) {
@@ -332,11 +384,21 @@ public class ComplexVersion extends Version {
     return QUALIFIER_ORDER.size() / 2; // Unknown qualifiers go in the middle
   }
 
+  /**
+   * Creates a copy of this complex version.
+   *
+   * @return a cloned {@link ComplexVersion}
+   */
   @Override
   public ComplexVersion clone() {
     return new ComplexVersion(this);
   }
 
+  /**
+   * Returns a hash code for this complex version.
+   *
+   * @return the hash code for this version
+   */
   @Override
   public int hashCode() {
     int result = 31 + raw.hashCode();
@@ -348,6 +410,15 @@ public class ComplexVersion extends Version {
     return result;
   }
 
+  /**
+   * Checks whether this complex version is equal to another object.
+   *
+   * <p>Equality requires the same runtime class and equal raw string, prefix, components, qualifier,
+   * build number, and build metadata values.
+   *
+   * @param obj the object to compare with
+   * @return {@code true} if the objects represent the same complex version
+   */
   @Override
   public boolean equals(final Object obj) {
     if (this == obj) {
@@ -388,6 +459,11 @@ public class ComplexVersion extends Version {
     return raw.equals(other.raw) && Arrays.equals(components, other.components);
   }
 
+  /**
+   * Returns the original raw version string.
+   *
+   * @return the raw version string
+   */
   @Override
   public String toString() {
     return raw;

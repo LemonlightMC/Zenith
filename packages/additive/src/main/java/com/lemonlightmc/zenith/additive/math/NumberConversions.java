@@ -322,7 +322,7 @@ public class NumberConversions {
    *
    * @param str   the string to parse
    * @param radix the radix to use during parsing
-   * @return the parsed long value, or {@code 0} if the string is {@code null} or empty
+   * @return the parsed value as a {@code long}, or {@code 0} if the string is {@code null} or empty
    * @throws NumberFormatException if the string cannot be parsed
    */
   public static long parseLong(final String str, int radix) {

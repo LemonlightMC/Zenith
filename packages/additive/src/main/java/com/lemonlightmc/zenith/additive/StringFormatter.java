@@ -57,6 +57,13 @@ public class StringFormatter {
     return sb.toString();
   }
 
+  /**
+   * Returns whether the delimiter at the given index is preceded by an escape character.
+   *
+   * @param message the message being parsed
+   * @param delimeterStartIndex index of the delimiter start character
+   * @return {@code true} if the delimiter is escaped by a single backslash
+   */
   final static boolean isEscapedDelimeter(final String message, final int delimeterStartIndex) {
     if (delimeterStartIndex == 0) {
       return false;
@@ -64,6 +71,13 @@ public class StringFormatter {
     return message.charAt(delimeterStartIndex - 1) == ESCAPE_CHAR;
   }
 
+  /**
+   * Returns whether the escape character before a delimiter is itself escaped.
+   *
+   * @param message the message being parsed
+   * @param delimeterStartIndex index of the delimiter start character
+   * @return {@code true} if the backslash before the delimiter is escaped
+   */
   final static boolean isDoubleEscaped(final String message, final int delimeterStartIndex) {
     return delimeterStartIndex >= 2 && message.charAt(delimeterStartIndex - 2) == ESCAPE_CHAR;
   }

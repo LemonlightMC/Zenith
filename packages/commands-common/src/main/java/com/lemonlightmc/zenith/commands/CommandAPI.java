@@ -340,6 +340,22 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
         }
 
         /**
+         * Executes a command using an existing context and full argument input.
+         *
+         * @param context the command context
+         * @param input the raw argument input (without command label)
+         * @return the command context
+         * @throws CommandException if command execution fails
+         */
+        public CTX execute(final CTX context, final String input) throws CommandException {
+                if (context == null) {
+                        throw new IllegalArgumentException("Command Context cannot be null");
+                }
+                handler.run(context, input);
+                return context;
+        }
+
+        /**
          * Executes a command using an existing context and argument array.
          *
          * @param context the command context
@@ -348,12 +364,7 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
          * @throws CommandException if command execution fails
          */
         public CTX execute(final CTX context, final String[] args) throws CommandException {
-                if (context == null) {
-                        throw new IllegalArgumentException("Command Context cannot be null");
-                }
-                handler.run(context, handler.prepareArgsStripped(args));
-                return context;
-
+                return execute(context, joinArgs(args));
         }
 
         /**
@@ -375,16 +386,13 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
                 if (len == 1 && (args[0] == null || args[0].isEmpty())) {
                         throw new IllegalArgumentException("Command cannot be resolved");
                 }
-                final String commandName = args[0].startsWith("/") ? args[0].substring(1) : args[0];
+                final String commandName = stripLeadingSlash(args[0]);
                 final CMD command = getCommand(commandName);
                 if (command == null) {
                         throw new IllegalArgumentException("Command cannot be null");
                 }
                 final CTX context = handler.createCommandSource(command, commandName, sender);
-
-                final String[] newArgs = new String[len - 1];
-                System.arraycopy(args, 1, newArgs, 0, len - 1);
-                execute(context, newArgs);
+                execute(context, joinArgs(args, 1));
                 return context;
         }
 
@@ -392,12 +400,25 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
          * Executes a raw command input from a sender.
          *
          * @param sender the command sender
-         * @param rawInput the raw command input
+         * @param rawInput the raw command input (including command label)
          * @return the created command context
          * @throws CommandException if command execution fails
          */
         public CTX execute(final S sender, final String rawInput) throws CommandException {
-                return execute(sender, handler.splitArgs(rawInput));
+                final String input = rawInput == null ? "" : rawInput.trim();
+                if (input.isEmpty()) {
+                        throw new IllegalArgumentException("Command cannot be resolved");
+                }
+                final int space = input.indexOf(' ');
+                final String commandName = stripLeadingSlash(space < 0 ? input : input.substring(0, space));
+                final String argsInput = space < 0 ? "" : input.substring(space + 1).trim();
+                final CMD command = getCommand(commandName);
+                if (command == null) {
+                        throw new IllegalArgumentException("Command cannot be null");
+                }
+                final CTX context = handler.createCommandSource(command, commandName, sender);
+                execute(context, argsInput);
+                return context;
         }
 
         /**
@@ -405,16 +426,16 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
          *
          * @param sender the command sender
          * @param command the command to execute
-         * @param rawInput the raw command input
+         * @param input the raw argument input (without command label)
          * @return the created command context
          * @throws CommandException if command execution fails
          */
-        public CTX execute(final S sender, final CMD command, final String rawInput) throws CommandException {
+        public CTX execute(final S sender, final CMD command, final String input) throws CommandException {
                 if (command == null) {
                         throw new IllegalArgumentException("Command cannot be null");
                 }
                 final CTX context = handler.createCommandSource(command, command.name(), sender);
-                execute(context, handler.splitArgs(rawInput));
+                execute(context, input);
                 return context;
         }
 
@@ -423,33 +444,18 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
          *
          * @param sender the command sender
          * @param commandName the command name or alias
-         * @param rawInput the raw command input
+         * @param input the raw argument input (without command label)
          * @return the created command context
          * @throws CommandException if command execution fails
          */
-        public CTX execute(final S sender, final String commandName, final String rawInput) throws CommandException {
+        public CTX execute(final S sender, final String commandName, final String input) throws CommandException {
                 final CMD command = getCommand(commandName);
                 if (command == null) {
                         throw new IllegalArgumentException("Command cannot be null");
                 }
                 final CTX context = handler.createCommandSource(command, commandName, sender);
-                execute(context, handler.splitArgs(rawInput));
+                execute(context, input);
                 return context;
-        }
-
-        /**
-         * Executes a raw command input for a specific command and label.
-         *
-         * @param sender the command sender
-         * @param command the command to execute
-         * @param commandName the command label
-         * @param rawInput the raw command input
-         * @return the created command context
-         * @throws CommandException if command execution fails
-         */
-        public CTX execute(final S sender, final CMD command, final String commandName, final String rawInput)
-                        throws CommandException {
-                return execute(sender, command, commandName, handler.splitArgs(rawInput));
         }
 
         /**
@@ -458,11 +464,26 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
          * @param sender the command sender
          * @param command the command to execute, or {@code null} to resolve by name
          * @param commandName the command label, or {@code null} to use the command name
-         * @param rawInput the raw argument array
+         * @param args the raw argument array (without command label)
          * @return the created command context
          * @throws CommandException if command execution fails
          */
-        public CTX execute(final S sender, CMD command, String commandName, final String[] rawInput)
+        public CTX execute(final S sender, CMD command, String commandName, final String[] args)
+                        throws CommandException {
+                return execute(sender, command, commandName, joinArgs(args));
+        }
+
+        /**
+         * Executes a command for a sender with explicit command, label, and arguments.
+         *
+         * @param sender the command sender
+         * @param command the command to execute, or {@code null} to resolve by name
+         * @param commandName the command label, or {@code null} to use the command name
+         * @param input the raw argument input (without command label)
+         * @return the created command context
+         * @throws CommandException if command execution fails
+         */
+        public CTX execute(final S sender, CMD command, String commandName, final String input)
                         throws CommandException {
                 if (command == null && (commandName == null || commandName.isEmpty())) {
                         throw new IllegalArgumentException("Command cannot be null");
@@ -477,22 +498,21 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
                 }
 
                 final CTX context = handler.createCommandSource(command, commandName, sender);
-                execute(context, rawInput);
+                execute(context, input);
                 return context;
         }
 
         /**
-         * Returns tab-completion suggestions for a context and raw input.
+         * Returns tab-completion suggestions for a context and raw argument input.
          *
          * @param context the command context
-         * @param rawInput the raw command input
+         * @param input the raw argument input (without command label)
          * @return a future containing suggestion strings
          * @throws CommandException if tab completion fails
          */
-        public CompletableFuture<List<String>> tabComplete(final CTX context, final String rawInput)
+        public CompletableFuture<List<String>> tabComplete(final CTX context, final String input)
                         throws CommandException {
-                final String[] args = handler.prepareArgsStripped(handler.splitArgs(rawInput));
-                return CompletableFuture.completedFuture(handler.tabComplete(context, args));
+                return CompletableFuture.completedFuture(handler.tabComplete(context, input));
         }
 
         /**
@@ -503,54 +523,87 @@ public abstract class CommandAPI<CONFIG extends CommandAPIConfig<CONFIG, S, CTX>
          * @return a future containing suggestion strings
          * @throws CommandException if tab completion fails
          */
-        public CompletableFuture<List<String>> tabComplete(final CTX context, String[] args)
+        public CompletableFuture<List<String>> tabComplete(final CTX context, final String[] args)
                         throws CommandException {
-                args = handler.prepareArgsStripped(args);
-                return CompletableFuture.completedFuture(handler.tabComplete(context, args));
+                return CompletableFuture.completedFuture(handler.tabComplete(context, joinArgs(args)));
         }
 
         /**
          * Returns tab-completion suggestions for a sender and raw input.
          *
          * @param sender the command sender
-         * @param rawInput the raw command input
+         * @param rawInput the raw command input (including command label)
          * @return a future containing suggestion strings
          * @throws CommandException if tab completion fails
          */
         public CompletableFuture<List<String>> tabComplete(final S sender, final String rawInput)
                         throws CommandException {
-                return tabComplete(sender, handler.splitArgs(rawInput));
+                final String input = rawInput == null ? "" : rawInput.trim();
+                if (input.isEmpty()) {
+                        return CompletableFuture.completedFuture(List.of());
+                }
+                final int space = input.indexOf(' ');
+                final String commandName = stripLeadingSlash(space < 0 ? input : input.substring(0, space));
+                final String argsInput = space < 0 ? "" : input.substring(space + 1);
+                final CMD command = getCommand(commandName);
+                if (command == null) {
+                        return CompletableFuture.completedFuture(List.of());
+                }
+                final CTX context = handler.createCommandSource(command, commandName, sender);
+                return CompletableFuture.completedFuture(handler.tabComplete(context, argsInput));
         }
 
         /**
          * Returns tab-completion suggestions for a sender and argument array.
          *
          * @param sender the command sender
-         * @param args the command arguments
+         * @param args the command arguments including the command label
          * @return a future containing suggestion strings
          * @throws CommandException if tab completion fails
          */
-        public CompletableFuture<List<String>> tabComplete(final S sender, String[] args)
+        public CompletableFuture<List<String>> tabComplete(final S sender, final String[] args)
                         throws CommandException {
-                if (args == null) {
-                        return CompletableFuture.completedFuture(List.of());
-                }
-                if (args.length == 0) {
+                if (args == null || args.length == 0) {
                         return CompletableFuture.completedFuture(List.of());
                 }
                 if (args.length == 1 && (args[0] == null || args[0].isEmpty())) {
                         return CompletableFuture.completedFuture(List.of());
                 }
-                final String commandName = args[0].startsWith("/") ? args[0].substring(1) : args[0];
+                final String commandName = stripLeadingSlash(args[0]);
                 final CMD command = getCommand(commandName);
                 if (command == null) {
                         return CompletableFuture.completedFuture(List.of());
                 }
                 final CTX context = handler.createCommandSource(command, commandName, sender);
+                return CompletableFuture.completedFuture(handler.tabComplete(context, joinArgs(args, 1)));
+        }
 
-                final String[] newArgs = new String[args.length - 1];
-                System.arraycopy(args, 1, newArgs, 0, args.length - 1);
-                return CompletableFuture.completedFuture(handler.tabComplete(context, args));
+        private static String joinArgs(final String[] args) {
+                return joinArgs(args, 0);
+        }
+
+        private static String joinArgs(final String[] args, final int start) {
+                if (args == null || start >= args.length) {
+                        return "";
+                }
+                if (start == 0 && args.length == 1) {
+                        return args[0] == null ? "" : args[0];
+                }
+                final StringBuilder sb = new StringBuilder();
+                for (int i = start; i < args.length; i++) {
+                        if (i > start) {
+                                sb.append(' ');
+                        }
+                        sb.append(args[i] == null ? "" : args[i]);
+                }
+                return sb.toString();
+        }
+
+        private static String stripLeadingSlash(final String value) {
+                if (value == null) {
+                        return "";
+                }
+                return value.startsWith("/") ? value.substring(1) : value;
         }
 
         /**

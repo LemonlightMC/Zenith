@@ -191,7 +191,7 @@ public class CollectionsArguments {
         mapping.put(mapper.apply(obj), obj);
       }
       withSuggestions(info -> {
-        return mapping.keySet();
+        return new ArrayList<>(mapping.keySet());
       });
     }
 

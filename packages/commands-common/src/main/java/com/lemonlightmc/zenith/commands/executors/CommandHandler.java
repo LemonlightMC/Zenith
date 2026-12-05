@@ -1,13 +1,14 @@
 package com.lemonlightmc.zenith.commands.executors;
 
-import java.util.ArrayList;
-import java.util.Collection;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import com.lemonlightmc.zenith.ZenithProvider;
 import com.lemonlightmc.zenith.additive.StringUtils;
+import com.lemonlightmc.zenith.additive.logger.GlobalLogger;
 import com.lemonlightmc.zenith.commands.argumentsbase.Argument;
 import com.lemonlightmc.zenith.commands.argumentsbase.CommandArguments;
 import com.lemonlightmc.zenith.commands.argumentsbase.ParsedArgument;
@@ -15,11 +16,14 @@ import com.lemonlightmc.zenith.commands.argumentsbase.StringReader;
 import com.lemonlightmc.zenith.commands.context.CommandAPIConfig;
 import com.lemonlightmc.zenith.commands.context.CommandContextFactory;
 import com.lemonlightmc.zenith.commands.exceptions.CommandException;
+import com.lemonlightmc.zenith.commands.exceptions.CommandSyntaxException;
+import com.lemonlightmc.zenith.commands.suggestions.SuggestionInfo;
+import com.lemonlightmc.zenith.commands.suggestions.Suggestions;
 
 /**
  * Handles command parsing, execution dispatch, and tab completion.
  *
- * @param <S> the platform sender/source type
+ * @param <S>   the platform sender/source type
  * @param <CTX> the command context type
  */
 public class CommandHandler<S, CTX extends CommandContext<S, CTX>> {
@@ -28,109 +32,39 @@ public class CommandHandler<S, CTX extends CommandContext<S, CTX>> {
     private final CommandContextFactory<S, CTX> sourceFactory;
     private final CommandAPIConfig<?, S, CTX> config;
 
-    /**
-     * Creates a new command handler.
-     *
-     * @param sourceFactory the command context factory
-     * @param config the command API configuration
-     */
-    public CommandHandler(final CommandContextFactory<S, CTX> sourceFactory, final CommandAPIConfig<?, S, CTX> config) {
+    public CommandHandler(final CommandContextFactory<S, CTX> sourceFactory,
+            final CommandAPIConfig<?, S, CTX> config) {
         this.sourceFactory = sourceFactory;
         this.config = config;
     }
 
-    private int maxTabCompletions() {
-        if (config == null) {
-            return DEFAULT_MAX_TABCOMPLETIONS;
-        }
-        final int v = config.maxTabCompletions();
-        return v <= 0 ? DEFAULT_MAX_TABCOMPLETIONS : v;
-    }
-
-    private String requirementFailedMessage() {
-        if (config == null) {
-            return null;
-        }
-        final String msg = config.requirementFailedMessage();
-        if (msg == null || msg.isBlank()) {
-            return null;
-        }
-        return msg;
-    }
-
-    /**
-     * Creates a command context for the given sender.
-     *
-     * @param cmd the command being executed
-     * @param label the command label
-     * @param sender the command sender
-     * @return the created command context
-     */
-    public CTX createCommandSource(final AbstractCommand<?, S, CTX> cmd, final String label, final S sender) {
+    public CTX createCommandSource(final AbstractCommand<?, S, CTX> cmd, final String label, S sender) {
         if (sender == null) {
             throw new IllegalArgumentException("Command Sender cannot be null");
         }
         try {
-            S mapped = sender;
-            if (config != null && config.sourceMapper() != null) {
-                mapped = (S) config.sourceMapper().wrap(sender);
+            if (config.sourceMapper() != null) {
+                sender = config.sourceMapper().wrap(sender);
             }
-            return sourceFactory.create(cmd, label, mapped);
+            return sourceFactory.create(cmd, label, sender);
         } catch (final Exception e) {
             throw new CommandException("Failed to create CommandContext for Sender " + sender, e);
         }
     }
 
-    /**
-     * Splits raw command input into arguments.
-     *
-     * @param rawInput the raw command input
-     * @return the split arguments, or {@code null} if input is empty
-     */
-    public String[] splitArgs(String rawInput) {
-        rawInput = StringUtils.prepare(rawInput);
-        return rawInput == null ? null : rawInput.split("\\s+");
-    }
-
-    /**
-     * Normalizes an argument array by removing a leading slash token when present.
-     *
-     * @param args the raw argument array
-     * @return the normalized argument array
-     */
-    public String[] prepareArgsStripped(final String[] args) {
-        if (args == null) {
-            return null;
-        }
-        int len = args.length;
-        if (len == 0) {
-            return null;
-        }
-        if (len == 1 && (args[0] == null || args[0].isEmpty())) {
-            return null;
-        }
-        if (!args[0].startsWith("/")) {
-            return args;
-        }
-        len -= 1;
-        final String[] newArgs = new String[len];
-        System.arraycopy(args, 1, newArgs, 0, len);
-        return newArgs;
-    }
-
-    /**
-     * Parses and executes a command for the given context.
-     *
-     * @param context the command context
-     * @param args the command arguments
-     */
-    public void run(final CTX context, final String[] args) {
+    public void run(final CTX context, final String fullInput) {
         try {
-            final CommandArguments cmdArgs = args == null ? CommandArguments.EMPTY : parse(context, args);
+            final String input = fullInput == null ? "" : fullInput;
+            final StringReader reader = new StringReader(input);
+            final AbstractCommand<?, S, CTX> cmd = resolveSubCommand(context, reader, true, false);
+            if (cmd == null) {
+                return;
+            }
+            final CommandArguments cmdArgs = parse(context, reader, cmd, true);
             if (cmdArgs == null) {
                 return;
             }
-            context.command().run(context, cmdArgs, 0);
+            cmd.run(context, cmdArgs);
         } catch (final CommandException ex) {
             throw ex;
         } catch (final Throwable ex) {
@@ -143,122 +77,166 @@ public class CommandHandler<S, CTX extends CommandContext<S, CTX>> {
         }
     }
 
-    /**
-     * Returns tab-completion suggestions for the given context and arguments.
-     *
-     * @param context the command context
-     * @param args the command arguments
-     * @return the matching tab-completion suggestions
-     */
-    public List<String> tabComplete(final CTX context, String[] args) {
-        if (args == null) {
-            args = new String[0];
-        }
+    public List<String> tabComplete(final CTX context, final String fullInput) {
         try {
-            if (!context.command().checkRequirements(context)) {
+            final String input = fullInput == null ? "" : fullInput;
+            final StringReader reader = new StringReader(input);
+            final AbstractCommand<?, S, CTX> cmd = resolveSubCommand(context, reader, false, true);
+            if (cmd == null) {
                 return List.of();
             }
-            final CommandArguments cmdArgs = parse(context, args);
+            final CommandArguments cmdArgs = parse(context, reader, cmd, false);
             if (cmdArgs == null) {
                 return List.of();
             }
-            final String token = args.length > 0 ? args[args.length - 1] : "";
-            final com.lemonlightmc.zenith.commands.suggestions.SuggestionInfo<S, CTX> info = new com.lemonlightmc.zenith.commands.suggestions.SuggestionInfo<S, CTX>(
-                    context, cmdArgs, token);
+            final String lastWord = lastToken(input);
+            final SuggestionInfo<S, CTX> info = new SuggestionInfo<S, CTX>(context, cmdArgs, lastWord);
 
-            final List<com.lemonlightmc.zenith.commands.suggestions.Suggestions<S, CTX>> temp = context.command()
-                    .tabComplete(info, 0);
-            if (temp == null) {
-                return List.of();
+            final List<Suggestions<S, CTX>> providers = cmd.tabComplete(info);
+            if (providers == null || providers.isEmpty()) {
+                return Collections.emptyList();
             }
-            final List<String> tabCompletions = new ArrayList<>();
-            for (final com.lemonlightmc.zenith.commands.suggestions.Suggestions<S, CTX> suggestion : temp) {
-                if (suggestion != null) {
-                    final Collection<String> list = suggestion.suggest(info);
-                    if (list != null && !list.isEmpty()) {
-                        tabCompletions.addAll(list);
-                    }
-                }
-            }
-            tabCompletions.removeIf(s -> s == null || s.isEmpty() || !startsWithIgnoreCase(s, token));
-            final int maxTabCompletions = maxTabCompletions();
-            if (tabCompletions.size() > maxTabCompletions) {
-                return new ArrayList<>(tabCompletions.subList(0, maxTabCompletions));
-            } else {
-                return tabCompletions;
-            }
-
+            return aggregateSuggestions(providers, info, lastWord, config.maxTabCompletions());
         } catch (final Throwable ex) {
             final StringBuilder message = new StringBuilder("Unhandled exception during tab completion for command '/");
-            message.append(context.command().name()).append(' ').append(String.join(" ", args))
+            message.append(context.command().name()).append(' ').append(fullInput)
                     .append("' in plugin ").append(ZenithProvider.instance().getFullName());
             throw new CommandException(message.toString(), ex);
         }
     }
 
-    private CommandArguments parse(final CTX context, final String[] args) {
-        final StringReader reader = new StringReader(String.join(" ", args));
-        int i = 0;
-        AbstractCommand<?, S, CTX> thisCmd = context.command();
-        while (i++ < args.length) {
-            final AbstractCommand<?, S, CTX> sub = thisCmd.getSubcommand(args[i]);
-            if (sub == null) {
-                break;
-            }
-            if (!sub.checkRequirements(context)) {
-                final String requirementFailedMessage = requirementFailedMessage();
-                if (requirementFailedMessage != null) {
-                    context.sendMessage(requirementFailedMessage);
-                }
-                return null;
-            }
-
-            thisCmd = sub;
-        }
-
+    private CommandArguments parse(final CTX context, final StringReader reader, final AbstractCommand<?, S, CTX> cmd,
+            final boolean strict) {
         final Map<String, ParsedArgument> parsedArgs = new LinkedHashMap<>();
-        for (int j = 0; j < thisCmd.arguments().size(); j++) {
-            Argument<?, ?, S, CTX> arg = thisCmd.arguments().get(i);
-
+        int index = 0;
+        for (final Argument<?, ?, S, CTX> arg : cmd.arguments) {
             if (!arg.checkRequirements(context)) {
-                final String requirementFailedMessage = requirementFailedMessage();
-                if (requirementFailedMessage != null) {
-                    context.sendMessage(requirementFailedMessage);
+                if (strict) {
+                    context.sendMessage(config.requirementFailedMessage());
                 }
                 return null;
             }
             reader.skipWhitespace();
-            final Object value = _parseArg(reader, context, arg);
-            parsedArgs.put(arg.name(), new ParsedArgument(arg.name(), i, reader.getLastRead(), value));
+            if (!reader.canRead()) {
+                if (arg.isOptional()) {
+                    index++;
+                    continue;
+                }
+                if (strict) {
+                    context.sendError(arg.createError(reader, ""));
+                    return null;
+                }
+                parsedArgs.put(arg.name(), new ParsedArgument(arg.name(), index, "", null));
+                index++;
+                continue;
+            }
+
+            reader.point();
+            try {
+                parseAndValidate(arg, context, reader, parsedArgs, index);
+                reader.revokePoint();
+            } catch (final CommandSyntaxException e) {
+                final String raw = reader.getLastRead();
+                reader.resetCursor();
+                if (strict) {
+                    context.sendError(e);
+                    return null;
+                }
+                // Consume the token so parsing can continue to the next argument.
+                reader.point();
+                readTokenOrEmpty(reader);
+                reader.revokePoint();
+                parsedArgs.put(arg.name(), new ParsedArgument(arg.name(), index, raw, null));
+            } catch (final Exception e) {
+                final String raw = reader.getLastRead();
+                reader.resetCursor();
+                if (strict) {
+                    context.sendError(arg.createError(reader, raw));
+                    return null;
+                }
+                reader.point();
+                readTokenOrEmpty(reader);
+                reader.revokePoint();
+                parsedArgs.put(arg.name(), new ParsedArgument(arg.name(), index, raw, null));
+            }
+            index++;
         }
         return new CommandArguments(parsedArgs, reader.getString());
     }
 
-    private Object _parseArg(final StringReader reader, final CTX source, final Argument<?, ?, S, CTX> arg) {
-        reader.point();
-        try {
-            final Object value = arg.parseArgument(source, reader, arg.name());
-            reader.revokePoint();
-            return value;
-        } catch (final com.lemonlightmc.zenith.commands.exceptions.CommandSyntaxException e) {
-            source.sendError(e);
-            reader.resetCursor();
-        } catch (final Exception e) {
-            source.sendError(arg.createError(reader, reader.getLastRead()));
-            reader.resetCursor();
-        }
-        return null;
+    private static <S, CTX extends CommandContext<S, CTX>, T> void parseAndValidate(
+            final Argument<T, ?, S, CTX> arg,
+            final CTX context,
+            final StringReader reader,
+            final Map<String, ParsedArgument> parsedArgs,
+            final int index) throws CommandSyntaxException {
+        final T value = arg.parseArgument(context, reader, arg.name());
+        arg.validate(context, reader, value);
+        parsedArgs.put(arg.name(), new ParsedArgument(arg.name(), index, reader.getLastRead(), value));
     }
 
-    private static boolean startsWithIgnoreCase(final String string, final String prefix) {
-        if (prefix == null || prefix.length() == 0)
-            return true;
-        if (string == null || string.length() == 0)
-            return false;
-        if (string.length() < prefix.length()) {
-            return false;
+    private static String readTokenOrEmpty(final StringReader reader) {
+        if (!reader.canRead()) {
+            return "";
         }
-        return string.regionMatches(true, 0, prefix, 0, prefix.length());
+        try {
+            return reader.readString();
+        } catch (final Exception ignored) {
+            while (reader.canRead() && !Character.isWhitespace(reader.peek())) {
+                reader.skip();
+            }
+            return "";
+        }
+    }
+
+    private AbstractCommand<?, S, CTX> resolveSubCommand(final CTX context, final StringReader reader,
+            final boolean strict, final boolean forCompletion) {
+        AbstractCommand<?, S, CTX> thisCmd = context.command();
+        while (true) {
+            reader.skipWhitespace();
+            if (!reader.canRead()) {
+                return thisCmd;
+            }
+            reader.point();
+            final String token = reader.readUnquotedString();
+            if (token.isEmpty()) {
+                reader.resetCursor();
+                return thisCmd;
+            }
+            final AbstractCommand<?, S, CTX> sub = thisCmd.getSubcommand(token);
+            if (sub == null) {
+                reader.resetCursor();
+                return thisCmd;
+            }
+            // For tab completion, don't resolve a subcommand token that is the last token
+            // (no trailing content) so the user can still complete the subcommand name.
+            if (forCompletion && !reader.canRead()) {
+                reader.resetCursor();
+                return thisCmd;
+            }
+            reader.revokePoint();
+            if (!sub.checkRequirements(context)) {
+                if (strict) {
+                    context.sendMessage(config.requirementFailedMessage());
+                }
+                return null;
+            }
+            thisCmd = sub;
+        }
+    }
+
+    private static String lastToken(final String input) {
+        if (input == null || input.isEmpty()) {
+            return "";
+        }
+        if (Character.isWhitespace(input.charAt(input.length() - 1))) {
+            return "";
+        }
+        int start = input.length() - 1;
+        while (start >= 0 && !Character.isWhitespace(input.charAt(start))) {
+            start--;
+        }
+        return input.substring(start + 1);
     }
 
     public boolean shouldHandle(final AbstractCommand<?, S, CTX> cmd, final S sender, final String label) {
@@ -266,7 +244,7 @@ public class CommandHandler<S, CTX extends CommandContext<S, CTX>> {
             return false;
         }
         if (!ZenithProvider.instance().isEnabled()) {
-            com.lemonlightmc.zenith.additive.logger.GlobalLogger.warn(
+            GlobalLogger.warn(
                     "Cannot execute command '" + cmd.name() + "' in plugin "
                             + ZenithProvider.instance().getDescription().getFullName() + " - plugin is disabled.");
             return false;
@@ -278,5 +256,77 @@ public class CommandHandler<S, CTX extends CommandContext<S, CTX>> {
         final String name = cmd.name() == null ? null : StringUtils.lowercase(cmd.name());
         return (name != null && name.equals(normalized)) || cmd.aliases().contains(normalized)
                 || cmd.aliases().contains(label);
+    }
+
+    private static <S, CTX extends CommandContext<S, CTX>> List<String> aggregateSuggestions(
+            final List<Suggestions<S, CTX>> providers,
+            final SuggestionInfo<S, CTX> info,
+            final String prefix,
+            final int max) {
+        if (max <= 0) {
+            return Collections.emptyList();
+        }
+        final int providerCount = providers.size();
+        String[] matches = new String[16];
+        int size = 0;
+        final boolean noFilter = prefix == null || prefix.isEmpty();
+
+        for (int p = 0; p < providerCount; p++) {
+            final Suggestions<S, CTX> provider = providers.get(p);
+            if (provider == null) {
+                continue;
+            }
+            final List<String> suggestions = provider.suggest(info);
+            if (suggestions == null) {
+                continue;
+            }
+            final int suggestionsCount = suggestions.size();
+            if (suggestionsCount == 0) {
+                continue;
+            }
+            for (int i = 0; i < suggestionsCount; i++) {
+                final String value = suggestions.get(i);
+                if (value != null && (noFilter || value.regionMatches(true, 0, prefix, 0, prefix.length()))) {
+                    if (size == matches.length) {
+                        matches = _grow(matches, size);
+                    }
+                    matches[size++] = value;
+                }
+            }
+        }
+
+        if (size == 0) {
+            return Collections.emptyList();
+        }
+        if (size == 1) {
+            return Collections.singletonList(matches[0]);
+        }
+
+        Arrays.sort(matches, 0, size, String.CASE_INSENSITIVE_ORDER);
+        size = _dedupe(matches, size);
+        final int end = Math.min(size, max);
+        if (end == 1) {
+            return Collections.singletonList(matches[0]);
+        }
+        final String[] copy = new String[end];
+        System.arraycopy(matches, 0, copy, 0, end);
+        return Arrays.asList(copy);
+    }
+
+    private static String[] _grow(final String[] src, final int size) {
+        return Arrays.copyOf(src, size + (size >> 1) + 4);
+    }
+
+    private static int _dedupe(final String[] a, final int size) {
+        int w = 1;
+        String prev = a[0];
+        for (int i = 1; i < size; i++) {
+            final String v = a[i];
+            if (!v.equalsIgnoreCase(prev)) {
+                a[w++] = v;
+                prev = v;
+            }
+        }
+        return w;
     }
 }

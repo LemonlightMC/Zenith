@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -36,11 +37,12 @@ import java.util.function.Predicate;
 /**
  * Base implementation for commands and subcommands.
  *
- * <p>Provides alias management, arguments, subcommands, requirements,
+ * <p>
+ * Provides alias management, arguments, subcommands, requirements,
  * cooldown/delay handling, processors, and execution dispatch.
  *
- * @param <T> the concrete command type for fluent chaining
- * @param <S> the platform sender/source type
+ * @param <T>   the concrete command type for fluent chaining
+ * @param <S>   the platform sender/source type
  * @param <CTX> the command context type
  */
 public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, CTX extends CommandContext<S, CTX>> {
@@ -643,8 +645,11 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
         continue;
       }
       for (final String alias : sub.aliases) {
-        subcommands.put(alias, sub);
+        subcommands.remove(alias, sub);
       }
+    }
+    if (subcommands != null && subcommands.isEmpty()) {
+      subcommands = null;
     }
     return self();
   }
@@ -658,8 +663,11 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
         continue;
       }
       for (final String alias : sub.aliases) {
-        subcommands.put(alias, sub);
+        subcommands.remove(alias, sub);
       }
+    }
+    if (subcommands != null && subcommands.isEmpty()) {
+      subcommands = null;
     }
     return self();
   }
@@ -669,7 +677,10 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
       return self();
     }
     for (final String alias : sub.aliases) {
-      subcommands.put(alias, sub);
+      subcommands.remove(alias, sub);
+    }
+    if (subcommands != null && subcommands.isEmpty()) {
+      subcommands = null;
     }
     return self();
   }
@@ -707,14 +718,14 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
   }
 
   public AbstractCommand<?, S, CTX> getSubcommand(String sub) {
-    if (!hasSubcommands()) {
+    if (sub == null || sub.isEmpty() || !hasSubcommands()) {
       return null;
     }
-    sub = StringUtils.prepareLowercase(sub);
-    if (sub == null) {
+    sub = sub.trim();
+    if (sub.isEmpty()) {
       return null;
     }
-    return subcommands.get(sub);
+    return subcommands.get(sub.toLowerCase(Locale.ROOT));
   }
 
   public Map<String, AbstractCommand<?, S, CTX>> subcommands() {
@@ -848,13 +859,8 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
     return false;
   }
 
-  protected void run(final CTX context, final CommandArguments args, final int idx)
+  protected void run(final CTX context, final CommandArguments args)
       throws CommandException {
-    final AbstractCommand<?, S, CTX> sub = getSubcommand(args.getRaw(idx));
-    if (sub != null) {
-      sub.run(context, args, idx + 1);
-      return;
-    }
     if (!hasExecutors()) {
       return;
     }
@@ -891,8 +897,14 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
 
   private void executeResolved(final CTX context, final CommandArguments args) throws CommandException {
     try {
-      for (final NormalExecutor<? extends S, CTX> normalExecutor : context.command().resolveExecutors(context)) {
-        normalExecutor.executeWith(context, args);
+      final NormalExecutor<? extends S, CTX>[] executors = this.resolveExecutors(context);
+      if (executors == null) {
+        return;
+      }
+      for (final NormalExecutor<? extends S, CTX> normalExecutor : executors) {
+        if (normalExecutor != null) {
+          normalExecutor.executeWith(context, args);
+        }
       }
     } catch (final CommandException e) {
       context.sendError(e);
@@ -901,11 +913,11 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
           .sendError(new CommandException("Exception while executing command '" + context.label() + "'", t));
     }
 
-    if (!context.isPlayer()) {
-      return;
-    }
     if (!cooldown.isZero()) {
-      cooldownStore().set(context.uuid(), cooldown.toMillis());
+      final UUID uuid = context.uuid();
+      if (uuid != null) {
+        cooldownStore().set(uuid, cooldown.toMillis());
+      }
     }
     try {
       postProcess(context);
@@ -920,10 +932,13 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
   }
 
   private boolean checkCooldown(final CTX source) {
-    if (!source.isPlayer() || cooldown.isZero()) {
+    if (cooldown.isZero()) {
       return true;
     }
     final UUID uuid = source.uuid();
+    if (uuid == null) {
+      return true;
+    }
     final CooldownStore<UUID> store = cooldownStore();
     if (!store.isOnCooldown(uuid)) {
       return true;
@@ -936,40 +951,23 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
     return false;
   }
 
-  public List<Suggestions<S, CTX>> tabComplete(final SuggestionInfo<S, CTX> info, int idx) {
-    if (arguments.isEmpty() && subcommands.isEmpty()) {
+  public List<Suggestions<S, CTX>> tabComplete(final SuggestionInfo<S, CTX> info) {
+    if (!subcommands.isEmpty()) {
+      final List<String> list = new ArrayList<>();
+      for (final AbstractCommand<?, S, CTX> sub : subcommands.values()) {
+        if (!sub.checkRequirements(info.context())) {
+          continue;
+        }
+        list.addAll(sub.aliases());
+      }
+      if (!list.isEmpty()) {
+        return List.of(Suggestions.from(list));
+      }
+    }
+    if (arguments.isEmpty()) {
       return null;
     }
-
-    if (idx >= 0) {
-      if (idx < info.args().count()) {
-        final AbstractCommand<?, S, CTX> sub = getSubcommand(info.args().getRaw(idx));
-        if (sub != null) {
-          if (!sub.checkRequirements(info.context())) {
-            return null;
-          }
-          return sub.tabComplete(info, idx + 1);
-        }
-      }
-      if (!subcommands.isEmpty() && idx == 0) {
-        final List<String> list = new ArrayList<>();
-        for (final AbstractCommand<?, S, CTX> sub : subcommands.values()) {
-          if (!sub.checkRequirements(info.context())) {
-            continue;
-          }
-          list.addAll(sub.aliases());
-        }
-        if (!list.isEmpty()) {
-          return List.of(Suggestions.from(list));
-        }
-      }
-      if (arguments.isEmpty()) {
-        return null;
-      }
-      idx = -(info.args().count() - idx);
-    }
-
-    final int argIndex = Math.abs(idx + 1);
+    final int argIndex = Math.abs(info.args().count() + 1);
     if (argIndex < 0 || argIndex >= arguments.size()) {
       return null;
     }
@@ -1051,7 +1049,7 @@ public abstract class AbstractCommand<T extends AbstractCommand<T, S, CTX>, S, C
       if (command.hasExecutors()) {
         usages.add(own.toString());
       }
-      for (final AbstractCommand<?, S, CTX> subCmd : command.subcommands().values()) {
+      for (final AbstractCommand<?, S, CTX> subCmd : new java.util.LinkedHashSet<>(command.subcommands().values())) {
         usages.addAll(buildUsageString(base + " ", subCmd, formatAliases(subCmd.aliases())));
       }
     } else {

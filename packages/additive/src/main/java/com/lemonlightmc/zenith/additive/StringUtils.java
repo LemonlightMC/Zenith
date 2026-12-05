@@ -375,7 +375,7 @@ public class StringUtils {
     if (prefix == null) {
       return true;
     }
-    if (string == null || string.length() < prefix.length()) {
+    if (string == null || string.isEmpty() || string.length() < prefix.length()) {
       return false;
     }
     return string.regionMatches(true, 0, prefix, 0, prefix.length());

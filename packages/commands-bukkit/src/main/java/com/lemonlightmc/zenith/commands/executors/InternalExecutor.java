@@ -123,7 +123,8 @@ public class InternalExecutor<S extends CommandSender> extends org.bukkit.comman
     }
     final com.lemonlightmc.zenith.commands.context.BukkitCommandContext<CommandSender> context = (com.lemonlightmc.zenith.commands.context.BukkitCommandContext<CommandSender>) api
         .handler().createCommandSource((Command<CommandSender>) cmd, label, sender);
-    return api.handler().tabComplete(context, args);
+    final String input = args == null ? "" : String.join(" ", args);
+    return api.handler().tabComplete(context, input);
   }
 
   @Override

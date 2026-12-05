@@ -19,7 +19,7 @@ import com.lemonlightmc.zenith.commands.executors.CommandContext;
 @FunctionalInterface
 public interface Suggestions<S, CTX extends CommandContext<S, CTX>> {
 
-  abstract Collection<String> suggest(SuggestionInfo<S, CTX> info) throws CommandException;
+  abstract List<String> suggest(SuggestionInfo<S, CTX> info) throws CommandException;
 
   public static <T, CTX extends CommandContext<T, CTX>> Suggestions<T, CTX> empty() {
     return info -> List.of();

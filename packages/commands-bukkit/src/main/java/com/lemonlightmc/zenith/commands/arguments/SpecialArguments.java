@@ -233,7 +233,7 @@ public class SpecialArguments {
       withSuggestions((info) -> {
         final String[] args = info.currentInput().split(" ");
         if (args.length <= 1) {
-          return BukkitCommandAPI.getBukkitKnownCommandMap().keySet();
+          return new ArrayList<>(BukkitCommandAPI.getBukkitKnownCommandMap().keySet());
         }
         return BukkitCommandAPI.getBukkitCommandMap().tabComplete(
             info.context().sender(),
@@ -554,7 +554,8 @@ public class SpecialArguments {
       }
       this.literals = literals;
       withSuggestions((info) -> {
-        return literals.apply(info.context());
+        final Collection<String> values = literals.apply(info.context());
+        return values instanceof List ? (List<String>) values : new ArrayList<>(values);
       });
     }
 

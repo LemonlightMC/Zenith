@@ -137,7 +137,10 @@ public class CommandArguments {
   }
 
   public String getLastRaw() {
-    return args.length == 0 ? null : getRaw(args.length - 1);
+    if (args.length == 0) {
+      return null;
+    }
+    return args[args.length - 1] == null ? null : args[args.length - 1].raw();
   }
 
   public String getRawOrThrow(final int index) {

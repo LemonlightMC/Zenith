@@ -27,7 +27,7 @@ public interface BukkitSuggestions<S extends CommandSender> extends Suggestions<
    * @throws CommandException if suggestion generation fails
    */
   @Override
-  public Collection<String> suggest(SuggestionInfo<S, BukkitCommandContext<S>> info)
+  public List<String> suggest(SuggestionInfo<S, BukkitCommandContext<S>> info)
       throws CommandException;
 
   /**

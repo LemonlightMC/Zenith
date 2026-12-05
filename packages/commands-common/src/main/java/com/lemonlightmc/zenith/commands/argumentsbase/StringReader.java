@@ -191,7 +191,7 @@ public class StringReader {
   }
 
   public boolean canRead() {
-    return canRead(1);
+    return cursor + 1 <= string.length();
   }
 
   public char peek() {
